@@ -166,7 +166,7 @@ function markField(el, valid) {
 function checkInput(el) { return el && el.value.trim() !== ''; }
 function checkSelect(el) { return el && el.value !== ''; }
 function checkEmail(el) { return el && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim()); }
-function checkAge(el) { const v = parseInt(el.value); return !isNaN(v) && v >= 2 && v <= 100; }
+function checkAge(el) { const v = parseInt(el.value); return !isNaN(v) && v >= 4 && v <= 100; }
 function checkPhone(el) { return el && el.value.trim().length >= 7; }
 
 /* ══════════════════════════════════════════════════
@@ -220,7 +220,7 @@ function validateStep1() {
   let errors = [];
 
   if (!checkInput(name))   { markField(name, false);  errors.push('Full Name'); }       else markField(name, true);
-  if (!checkAge(age))      { markField(age, false);   errors.push('Age (2–100)'); }     else markField(age, true);
+  if (!checkAge(age))      { markField(age, false);   errors.push('Age (4–100)'); }     else markField(age, true);
   if (!checkInput(goals))  { markField(goals, false); errors.push('Study Goals'); }     else markField(goals, true);
   if (!checkSelect(dur))   { markField(dur, false);   errors.push('Session Duration'); }else markField(dur, true);
   if (!checkSelect(plan))  { markField(plan, false);  errors.push('Preferred Plan'); }  else markField(plan, true);
@@ -1145,9 +1145,9 @@ const ROADMAP_STAGES = [
     en: {
       badge: 'Stage 01 · Diagnostic Architecture',
       title: '20–30 Min Live Diagnostic & Perfect Tutor Match',
-      desc: 'We evaluate reading clarity, Makharij articulation, memorisation history, and family schedule — then pair each learner (from age 2+ to adults) with an Ijazah-certified male or female instructor.',
+      desc: 'We evaluate reading clarity, Makharij articulation, memorisation history, and family schedule — then pair each learner (from age 4+ to adults) with an Ijazah-certified male or female instructor.',
       metrics: [
-        { k: 'Ages 2+ to Adults', v: 'Tailored pedagogy' },
+        { k: 'Ages 4+ to Adults', v: 'Tailored pedagogy' },
         { k: 'Male & Female Tutors', v: '100% Ijazah-certified' },
         { k: '48-Hour Roadmap', v: 'Written study plan' }
       ],
@@ -1157,9 +1157,9 @@ const ROADMAP_STAGES = [
     ar: {
       badge: 'المرحلة 01 · التشخيص الدقيق',
       title: 'جلسة تقييم حيّة (20–30 دقيقة) واختيار المعلم الأنسب',
-      desc: 'نُشخّص مستوى القراءة ومخارج الحروف والهدف الدراسي ووقت الأسرة، ثم نُرشّح لكل طالب (من عمر سنتين حتى الكبار) معلمًا أو معلمة مجازة تناسب شخصيته ومستواه.',
+      desc: 'نُشخّص مستوى القراءة ومخارج الحروف والهدف الدراسي ووقت الأسرة، ثم نُرشّح لكل طالب (من عمر 4 سنوات حتى الكبار) معلمًا أو معلمة مجازة تناسب شخصيته ومستواه.',
       metrics: [
-        { k: 'من عمر سنتين للكبار', v: 'منهجية مناسبة للعمر' },
+        { k: 'من عمر 4 سنوات للكبار', v: 'منهجية مناسبة للعمر' },
         { k: 'معلمون ومعلمات مجازون', v: 'كفاءة علمية معتمدة' },
         { k: 'خطة مكتوبة خلال 48 ساعة', v: 'مسار واضح منذ اليوم الأول' }
       ],
@@ -1353,8 +1353,8 @@ const REACH_HUBS = {
   },
   canada: {
     tz: 'America/Toronto',
-    en: { title: '🇨🇦 Canada (Toronto · Ottawa · Calgary · Vancouver)', desc: 'Full bilingual English & Arabic instruction for Canadian children (ages 2+) and adults.' },
-    ar: { title: '🇨🇦 كندا (تورنتو · أوتاوا · كالغاري · فانكوفر)', desc: 'برامج ثنائية اللغة بالكامل لأطفال وأسر كندا من عمر سنتين وحتى الكبار.' }
+    en: { title: '🇨🇦 Canada (Toronto · Ottawa · Calgary · Vancouver)', desc: 'Full bilingual English & Arabic instruction for Canadian children (ages 4+) and adults.' },
+    ar: { title: '🇨🇦 كندا (تورنتو · أوتاوا · كالغاري · فانكوفر)', desc: 'برامج ثنائية اللغة بالكامل لأطفال وأسر كندا من عمر 4 سنوات وحتى الكبار.' }
   },
   europe: {
     tz: 'Europe/Berlin',
