@@ -1612,3 +1612,19 @@ if (typeof window._QAA_LANG === 'string') {
   selectReachHub('cairo');
   updateFamilyCalculator();
 }
+
+/* 8. INTERACTIVE FAQ ACCORDION */
+function toggleFaq(btn) {
+  const item = btn && btn.closest('.faq-item');
+  if (!item) return;
+  const willOpen = !item.classList.contains('open');
+  document.querySelectorAll('#faq .faq-item').forEach(el => {
+    el.classList.remove('open');
+    const q = el.querySelector('.faq-q');
+    if (q) q.setAttribute('aria-expanded', 'false');
+  });
+  if (willOpen) {
+    item.classList.add('open');
+    btn.setAttribute('aria-expanded', 'true');
+  }
+}

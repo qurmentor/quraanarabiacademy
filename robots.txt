@@ -1,0 +1,31 @@
+# Quraan Arabi Academy — Official Search Engine & AI Discovery Policy
+User-agent: *
+Allow: /
+
+# Explicitly welcome major Search & AI Answer Engines (SEO + GEO)
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+Sitemap: https://quraanarabi.com/sitemap.xml
+# AI Knowledge Summary: https://quraanarabi.com/llms.txt

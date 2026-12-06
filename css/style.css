@@ -3163,3 +3163,79 @@ html[dir="rtl"] .fc-title { font-family: 'IBM Plex Sans Arabic', sans-serif; }
 }
 .fc-bd-price { display: flex; align-items: center; gap: 7px; font-weight: 800; color: var(--emerald); white-space: nowrap; }
 .fc-bd-strike { font-size: 11px; font-weight: 600; color: #94a3b8; text-decoration: line-through; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   INTERACTIVE FAQ ACCORDION (#faq)
+═══════════════════════════════════════════════════════════════════════════ */
+.faq-sec {
+  background: var(--white);
+  border-top: 1px solid rgba(4, 57, 39, 0.08);
+}
+.faq-head {
+  text-align: center;
+  margin-bottom: 42px;
+}
+.faq-list {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.faq-item {
+  background: var(--bone);
+  border: 1px solid rgba(4, 57, 39, 0.1);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.faq-item.open {
+  background: var(--white);
+  border-color: rgba(212, 175, 55, 0.55);
+  box-shadow: 0 12px 32px rgba(4, 57, 39, 0.07);
+}
+.faq-q {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: start;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--emerald);
+  cursor: pointer;
+}
+.faq-plus {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(4, 57, 39, 0.07);
+  color: var(--emerald);
+  font-size: 18px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.25s ease, background 0.25s ease, color 0.25s ease;
+}
+.faq-item.open .faq-plus {
+  transform: rotate(45deg);
+  background: var(--emerald);
+  color: #f6e1a4;
+}
+.faq-a {
+  display: none;
+  padding: 0 24px 20px;
+}
+.faq-item.open .faq-a { display: block; }
+.faq-a p {
+  font-size: 14px;
+  color: var(--charcoal-mid);
+  line-height: 1.78;
+}
