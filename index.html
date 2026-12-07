@@ -31,49 +31,125 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "WebSite",
+      "@id": "https://quraanarabi.com/#website",
+      "url": "https://quraanarabi.com/",
+      "name": "Quraan Arabi Academy",
+      "alternateName": "أكاديمية قرآن عربي",
+      "inLanguage": ["en", "ar"],
+      "publisher": { "@id": "https://quraanarabi.com/#organization" }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://quraanarabi.com/#founder",
+      "name": "Mohamed Abdul-Maqsoud",
+      "alternateName": ["Mentor Mohamed Abdul-Maqsoud", "محمد عبد المقصود"],
+      "jobTitle": "Founder, Imam, Khateeb & Lead Qur'an and Arabic Mentor",
+      "alumniOf": {
+        "@type": "CollegeOrUniversity",
+        "name": "Al-Azhar University"
+      },
+      "knowsLanguage": ["English", "Arabic"],
+      "worksFor": { "@id": "https://quraanarabi.com/#organization" }
+    },
+    {
       "@type": "EducationalOrganization",
       "@id": "https://quraanarabi.com/#organization",
       "name": "Quraan Arabi Academy",
       "alternateName": ["أكاديمية قرآن عربي", "Quraan Arabi"],
       "url": "https://quraanarabi.com/",
-      "logo": "https://quraanarabi.com/assets/logo-dark.png",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://quraanarabi.com/assets/logo-dark.png"
+      },
       "image": "https://quraanarabi.com/assets/og-image-1200x630.png",
-      "description": "International online Qur'an, Tajweed, Hifz, Arabic reading, and Islamic Studies academy for children (ages 4+) and adults worldwide with Ijazah-certified male and female tutors.",
+      "description": "Structured international online Qur'an, Tajweed, Hifz, Arabic reading, and Islamic Studies academy founded and led by Mentor Mohamed Abdul-Maqsoud, serving children (ages 4+) and adults worldwide with a dedicated Student & Parent Portal, free recitation diagnostics, and an intensive 8-week Qur'anic reading transformation program.",
       "email": "info@quraanarabi.com",
       "telephone": "+201557864122",
       "slogan": "أهل القرآن أهل الله — People of the Qur'an, People of Allah",
-      "areaServed": ["US", "GB", "CA", "AU", "EU", "SA", "AE", "KW", "QA", "MY", "SG", "EG"],
+      "areaServed": ["US", "GB", "CA", "AU", "DE", "FR", "NL", "SA", "AE", "KW", "QA", "MY", "SG", "EG"],
       "availableLanguage": ["English", "Arabic"],
-      "founder": {
-        "@type": "Person",
-        "name": "Mohamed Abdul-Maqsoud",
-        "jobTitle": "Founder, Imam, Khateeb & Qur'an Mentor",
-        "alumniOf": "Al-Azhar University"
-      },
+      "founder": { "@id": "https://quraanarabi.com/#founder" },
+      "sameAs": [
+        "https://www.trustpilot.com/review/quraanarabi.com"
+      ],
       "contactPoint": {
         "@type": "ContactPoint",
         "telephone": "+201557864122",
         "email": "support@quraanarabi.com",
         "contactType": "admissions and student support",
         "availableLanguage": ["English", "Arabic"]
-      }
-    },
-    {
-      "@type": "Course",
-      "name": "1-on-1 Online Qur'an, Tajweed, Hifz & Arabic Programs",
-      "description": "Structured live 1-on-1 Qur'an recitation, Tajweed precision, Hifz memorisation, Noor Al-Bayan Arabic reading, and Founder's Ijazah Track for ages 4+ to adults.",
-      "provider": { "@id": "https://quraanarabi.com/#organization" },
-      "inLanguage": ["en", "ar"],
-      "offers": {
-        "@type": "AggregateOffer",
-        "priceCurrency": "USD",
-        "lowPrice": "36",
-        "highPrice": "170",
-        "offerCount": "10"
+      },
+      "hasOfferCatalog": {
+        "@type": "OfferCatalog",
+        "name": "Quraan Arabi Academy Official Programs & Services",
+        "itemListElement": [
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Course",
+              "name": "1-on-1 Online Qur'an, Tajweed, Hifz & Arabic Classes",
+              "description": "Structured live 1-on-1 Qur'an recitation, Tajweed precision, Hifz memorisation, and Noor Al-Bayan Arabic reading for ages 4+ to adults with Ijazah-certified male and female tutors and a dedicated Student & Parent Portal.",
+              "url": "https://quraanarabi.com/#pricing",
+              "inLanguage": ["en", "ar"],
+              "provider": { "@id": "https://quraanarabi.com/#organization" },
+              "offers": {
+                "@type": "AggregateOffer",
+                "priceCurrency": "USD",
+                "lowPrice": "36",
+                "highPrice": "170",
+                "offerCount": "10"
+              }
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Free 1-on-1 Qur'an & Arabic Recitation Diagnostic Evaluation",
+              "description": "Complimentary personalized diagnostic evaluation of Arabic letter articulation (Makharij), Tajweed accuracy, and reading fluency with tailored roadmap guidance.",
+              "url": "https://evaluate.quraanarabi.com/",
+              "provider": { "@id": "https://quraanarabi.com/#organization" }
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Course",
+              "name": "8-Week Qur'anic Reading Transformation Program",
+              "description": "Intensive 8-week structured mentorship designed and personally taught by Mentor Mohamed Abdul-Maqsoud to guide non-Arabic speakers from foundational articulation to fluent Qur'anic reading.",
+              "url": "https://transform.quraanarabi.com/",
+              "inLanguage": ["en", "ar"],
+              "provider": { "@id": "https://quraanarabi.com/#organization" },
+              "hasCourseInstance": {
+                "@type": "CourseInstance",
+                "courseMode": "online",
+                "instructor": { "@id": "https://quraanarabi.com/#founder" }
+              }
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Course",
+              "name": "Founder's Ijazah Mentorship Track (Hafs 'an 'Asim)",
+              "description": "Selective one-on-one scholarly transmission track under Mentor Mohamed Abdul-Maqsoud leading to formal Ijazah certification with an unbroken Sanad.",
+              "url": "https://quraanarabi.com/quraanic-transformation.html",
+              "inLanguage": ["en", "ar"],
+              "provider": { "@id": "https://quraanarabi.com/#organization" },
+              "hasCourseInstance": {
+                "@type": "CourseInstance",
+                "courseMode": "online",
+                "instructor": { "@id": "https://quraanarabi.com/#founder" }
+              }
+            }
+          }
+        ]
       }
     },
     {
       "@type": "FAQPage",
+      "@id": "https://quraanarabi.com/#faq",
       "mainEntity": [
         {
           "@type": "Question",
