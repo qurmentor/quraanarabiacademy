@@ -32,7 +32,7 @@ window._QAA_I18N = {
     'drawer.portal': 'Student & Teacher Portal',
     'drawer.cta': 'Placement Evaluation ↗',
     'drawer.wa': 'Contact on WhatsApp',
-    'hero.badge': 'Now Enrolling · Global Cohort 2026',
+    'hero.badge': 'Now Enrolling · Global Cohort 2027',
     'hero.motto_ar': 'أَهْلُ الْقُرْآنِ أَهْلُ اللَّهِ وَخَاصَّتُهُ',
     'hero.motto_en': "The People of the Qur'an Are the People of Allah",
     'hero.title': "The Future of<br><em>Qur'anic Literacy.</em>",
