@@ -3239,3 +3239,995 @@ html[dir="rtl"] .fc-title { font-family: 'IBM Plex Sans Arabic', sans-serif; }
   color: var(--charcoal-mid);
   line-height: 1.78;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   VIDEO TESTIMONIALS CAROUSEL (#video-testimonials — HIDDEN UNTIL VIDEOS ADDED)
+═══════════════════════════════════════════════════════════════════════════ */
+.vtest-sec[hidden],
+.vtest-modal[hidden] {
+  display: none !important;
+}
+.vtest-sec {
+  background: linear-gradient(180deg, #f6f3e8 0%, var(--white) 100%);
+  border-top: 1px solid rgba(212, 175, 55, 0.22);
+  padding: 88px 0;
+}
+.vtest-head {
+  text-align: center;
+  margin-bottom: 42px;
+}
+.vtest-top-cta {
+  padding: 13px 30px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 999px;
+  box-shadow: 0 10px 26px rgba(212, 175, 55, 0.28);
+}
+.vtest-carousel-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.vtest-viewport {
+  overflow: hidden;
+  width: 100%;
+  border-radius: 18px;
+}
+.vtest-track {
+  display: flex;
+  gap: 20px;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.vtest-card {
+  flex: 0 0 calc((100% - 40px) / 3);
+  background: var(--white);
+  border: 1.5px solid rgba(4, 57, 39, 0.14);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.28s var(--ease), border-color 0.28s var(--ease), box-shadow 0.28s var(--ease);
+}
+.vtest-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--gold);
+  box-shadow: 0 18px 40px rgba(4, 57, 39, 0.14);
+}
+.vtest-thumb {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.22), transparent 55%),
+    linear-gradient(135deg, #041d15 0%, #043927 60%, #0a5c3d 100%);
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px;
+  overflow: hidden;
+}
+.vtest-brand-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(4, 29, 21, 0.78);
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  padding: 5px 11px;
+  border-radius: 999px;
+  width: fit-content;
+  backdrop-filter: blur(6px);
+}
+.vtest-brand-strip img {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.vtest-brand-strip span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f6e1a4;
+  letter-spacing: 0.03em;
+}
+.vtest-play-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: rgba(4, 29, 21, 0.72);
+  border: 2.5px solid #f6e1a4;
+  color: #f6e1a4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  padding-left: 3px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  transition: transform 0.25s var(--ease), background 0.25s var(--ease), color 0.25s var(--ease);
+}
+.vtest-card:hover .vtest-play-btn {
+  transform: translate(-50%, -50%) scale(1.09);
+  background: var(--gold);
+  color: var(--emerald);
+  border-color: var(--white);
+}
+.vtest-caption-bar {
+  position: relative;
+  z-index: 2;
+  background: rgba(4, 29, 21, 0.84);
+  border-left: 3px solid var(--gold);
+  color: #f6f3e8;
+  font-size: 11.5px;
+  line-height: 1.45;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+.vtest-meta {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.vtest-meta strong {
+  font-size: 14px;
+  color: var(--emerald);
+}
+.vtest-meta span {
+  font-size: 12px;
+  color: var(--charcoal-lite);
+}
+.vtest-arrow {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 1.5px solid rgba(4, 57, 39, 0.22);
+  color: var(--emerald);
+  font-size: 24px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+  transition: var(--t);
+}
+.vtest-arrow:hover {
+  background: var(--emerald);
+  border-color: var(--gold);
+  color: #f6e1a4;
+}
+.vtest-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+}
+.vtest-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(4, 57, 39, 0.22);
+  transition: var(--t);
+  padding: 0;
+}
+.vtest-dot.active {
+  width: 26px;
+  background: var(--gold);
+}
+.vtest-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(4, 21, 15, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.vtest-modal-box {
+  position: relative;
+  width: 100%;
+  max-width: 820px;
+  background: #041d15;
+  border: 1.5px solid rgba(212, 175, 55, 0.45);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+}
+.vtest-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(4, 29, 21, 0.85);
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  color: #f6e1a4;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vtest-modal-body {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f6f3e8;
+}
+.vtest-modal-body iframe,
+.vtest-modal-body video {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+@media (max-width: 980px) {
+  .vtest-card { flex: 0 0 calc((100% - 20px) / 2); }
+}
+@media (max-width: 640px) {
+  .vtest-card { flex: 0 0 100%; }
+  .vtest-arrow { width: 36px; height: 36px; font-size: 20px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   QUICK INTERACTIVE ENROLMENT & FREE EVALUATION FORM (#placement — v2)
+═══════════════════════════════════════════════════════════════════════════ */
+.enrol-section {
+  background:
+    radial-gradient(circle at 12% 15%, rgba(212, 175, 55, 0.11), transparent 42%),
+    radial-gradient(circle at 92% 85%, rgba(4, 57, 39, 0.08), transparent 44%),
+    #f6f3e8;
+  padding: 92px 0;
+  border-top: 1px solid rgba(212, 175, 55, 0.25);
+}
+.enrol-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  gap: 52px;
+  align-items: start;
+}
+.enrol-left {
+  position: sticky;
+  top: 98px;
+}
+.enrol-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #a6821c;
+  margin-bottom: 12px;
+}
+.enrol-kicker::before {
+  content: '';
+  width: 24px;
+  height: 2px;
+  background: var(--gold);
+  border-radius: 2px;
+}
+.enrol-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(30px, 3.6vw, 44px);
+  line-height: 1.16;
+  color: var(--emerald);
+  margin-bottom: 16px;
+}
+.enrol-title em {
+  font-style: italic;
+  color: #0a5c3d;
+}
+html[dir="rtl"] .enrol-title {
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  line-height: 1.3;
+}
+.enrol-lead {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--charcoal-mid);
+  margin-bottom: 24px;
+}
+.enrol-benefits {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-bottom: 26px;
+}
+.enrol-benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--emerald);
+  line-height: 1.45;
+}
+.eb-chk {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--emerald);
+  border: 1.5px solid var(--gold);
+  color: #f6e1a4;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Interactive Live Readiness Infographic Meter */
+.enrol-meter-card {
+  background: linear-gradient(145deg, #04291d 0%, #043927 60%, #095439 100%);
+  border: 1.5px solid rgba(212, 175, 55, 0.45);
+  border-radius: 18px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--white);
+  box-shadow: 0 14px 36px rgba(4, 57, 39, 0.16);
+  margin-bottom: 18px;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+.enrol-meter-card.pulse-hit {
+  animation: enrolMeterPulse 0.65s ease;
+}
+@keyframes enrolMeterPulse {
+  0%   { transform: scale(1); box-shadow: 0 14px 36px rgba(4, 57, 39, 0.16); }
+  45%  { transform: scale(1.025); box-shadow: 0 18px 46px rgba(212, 175, 55, 0.36); }
+  100% { transform: scale(1); box-shadow: 0 14px 36px rgba(4, 57, 39, 0.16); }
+}
+.em-ring-wrap {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+}
+.em-ring {
+  transform: rotate(-90deg);
+}
+.em-ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 5.5;
+}
+.em-ring-fill {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+}
+.enrol-meter-card.complete .em-ring-fill {
+  stroke: #34d399;
+}
+.em-ring-pct {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #f6e1a4;
+}
+.em-info {
+  flex: 1;
+  min-width: 0;
+}
+.em-status {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 3px;
+}
+.em-sub {
+  font-size: 12px;
+  color: rgba(246, 243, 232, 0.78);
+  margin-bottom: 10px;
+}
+.em-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.em-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.72);
+  transition: var(--t);
+}
+.em-pill.done {
+  background: rgba(212, 175, 55, 0.22);
+  border-color: var(--gold);
+  color: #f6e1a4;
+}
+
+.enrol-privacy-box {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid rgba(4, 57, 39, 0.22);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  font-size: 12.8px;
+  line-height: 1.6;
+  color: var(--charcoal-mid);
+}
+.ep-shield {
+  font-size: 17px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+/* Right Elevated Form Card (Architectural Emerald & Gold Accent) */
+.enrol-card {
+  background: var(--white);
+  border: 2px solid var(--emerald);
+  border-radius: 24px;
+  padding: 34px 32px 30px;
+  box-shadow: 9px 9px 0 var(--emerald), 0 24px 60px rgba(4, 57, 39, 0.12);
+}
+html[dir="rtl"] .enrol-card {
+  box-shadow: -9px 9px 0 var(--emerald), 0 24px 60px rgba(4, 57, 39, 0.12);
+}
+.enrol-family-banner {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.16), rgba(4, 57, 39, 0.06));
+  border: 1.5px solid var(--gold);
+  border-radius: 14px;
+  padding: 12px 15px;
+  margin-bottom: 18px;
+}
+.efb-label {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--emerald);
+}
+.efb-desc {
+  font-size: 12px;
+  color: var(--charcoal-mid);
+  margin-top: 2px;
+}
+.enrol-group {
+  margin-bottom: 20px;
+}
+.eg-label {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--emerald);
+  margin-bottom: 9px;
+  display: block;
+}
+.eg-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.eg-opt {
+  font-weight: 500;
+  color: var(--charcoal-lite);
+  font-size: 12px;
+}
+.req-star {
+  color: #c0392b;
+  font-weight: 800;
+}
+
+/* Intent & Who Choice Cards */
+.enrol-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.enrol-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  text-align: start;
+  padding: 14px 15px;
+  border-radius: 14px;
+  background: var(--white);
+  border: 1.8px solid rgba(4, 57, 39, 0.28);
+  color: var(--emerald);
+  transition: var(--t);
+}
+.enrol-choice:hover {
+  border-color: var(--emerald);
+  background: #fbfaf5;
+}
+.enrol-choice.active {
+  background: linear-gradient(135deg, #d8b23b 0%, #edd06b 100%);
+  border-color: var(--emerald);
+  box-shadow: 0 8px 20px rgba(212, 175, 55, 0.28);
+}
+.ec-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(4, 57, 39, 0.4);
+  background: var(--white);
+  flex-shrink: 0;
+  margin-top: 2px;
+  position: relative;
+}
+.enrol-choice.active .ec-radio {
+  border-color: var(--emerald);
+}
+.enrol-choice.active .ec-radio::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--emerald);
+}
+.ec-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ec-text strong {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--emerald);
+  line-height: 1.25;
+}
+.ec-text small {
+  font-size: 11.8px;
+  color: rgba(4, 57, 39, 0.78);
+  line-height: 1.35;
+}
+
+/* Inputs, Selects & Textareas */
+.enrol-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.enrol-field {
+  margin-bottom: 16px;
+}
+.enrol-field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--emerald);
+  margin-bottom: 6px;
+}
+.enrol-field input[type="text"],
+.enrol-field input[type="email"],
+.enrol-field input[type="tel"],
+.enrol-field input[type="number"],
+.enrol-field select,
+.enrol-field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.6px solid rgba(4, 57, 39, 0.3);
+  background: var(--white);
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--charcoal);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  outline: none;
+}
+.enrol-field input:focus,
+.enrol-field select:focus,
+.enrol-field textarea:focus {
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.28);
+}
+.enrol-field input.field-valid,
+.enrol-field select.field-valid,
+.enrol-field textarea.field-valid {
+  border-color: #0f7a52;
+  background: #f8fdf9;
+}
+.enrol-field input.field-invalid,
+.enrol-field select.field-invalid,
+.enrol-field textarea.field-invalid {
+  border-color: #dc2626;
+  background: #fff7f7;
+}
+.ef-hint {
+  font-size: 11.8px;
+  color: var(--charcoal-lite);
+  margin-top: 5px;
+  line-height: 1.45;
+}
+
+/* Dynamic Students Repeater */
+.enrol-sibling-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.22);
+  border: 1px solid var(--gold);
+  color: var(--emerald);
+}
+.enrol-students-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.enrol-student-card {
+  background: #faf8f1;
+  border: 1.6px solid rgba(4, 57, 39, 0.24);
+  border-radius: 16px;
+  padding: 16px;
+  transition: border-color 0.2s ease;
+}
+.enrol-student-card:hover {
+  border-color: rgba(212, 175, 55, 0.7);
+}
+.esc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.esc-badge {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--emerald);
+}
+.esc-remove {
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  color: #b91c1c;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  transition: var(--t);
+}
+.esc-remove:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+.enrol-add-stu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1.8px dashed var(--emerald);
+  color: var(--emerald);
+  font-size: 13px;
+  font-weight: 800;
+  transition: var(--t);
+}
+.enrol-add-stu-btn:hover {
+  background: rgba(4, 57, 39, 0.06);
+  border-color: var(--gold);
+}
+
+/* Teacher Preference Pills */
+.enrol-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.enrol-pref-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--white);
+  border: 1.6px solid rgba(4, 57, 39, 0.3);
+  color: var(--emerald);
+  font-size: 13px;
+  font-weight: 700;
+  transition: var(--t);
+}
+.enrol-pref-pill:hover {
+  border-color: var(--gold);
+  background: #faf8f1;
+}
+.enrol-pref-pill.active {
+  background: var(--emerald);
+  border-color: var(--emerald);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(4, 57, 39, 0.2);
+}
+.ep-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(4, 57, 39, 0.4);
+  background: var(--white);
+}
+.enrol-pref-pill.active .ep-dot {
+  border-color: #f6e1a4;
+  background: var(--gold);
+}
+
+/* Optional Extras Accordion */
+.enrol-extras-box {
+  border: 1.5px solid rgba(4, 57, 39, 0.16);
+  border-radius: 14px;
+  background: #fbfaf5;
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+.enrol-extras-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  background: transparent;
+  border: none;
+  text-align: start;
+  font-size: 12.8px;
+  font-weight: 700;
+  color: var(--emerald);
+}
+.enrol-extras-toggle:hover {
+  background: rgba(212, 175, 55, 0.1);
+}
+.eet-plus {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--emerald);
+  color: #f6e1a4;
+  font-size: 15px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.enrol-extras-body {
+  padding: 4px 16px 16px;
+  border-top: 1px dashed rgba(4, 57, 39, 0.14);
+}
+.enrol-juz-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(4, 57, 39, 0.09);
+  color: var(--emerald);
+}
+.enrol-range {
+  width: 100%;
+  margin-top: 8px;
+  accent-color: var(--emerald);
+  cursor: pointer;
+}
+.enrol-audio-drop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.6px dashed rgba(4, 57, 39, 0.32);
+  border-radius: 12px;
+  background: var(--white);
+  cursor: pointer;
+  transition: var(--t);
+}
+.enrol-audio-drop:hover {
+  border-color: var(--gold);
+  background: #fffdf6;
+}
+.enrol-audio-drop.zone-valid {
+  border-color: #0f7a52;
+  background: #f0fdf4;
+}
+.enrol-audio-drop.zone-invalid {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+.enrol-audio-drop > span {
+  font-size: 22px;
+  flex-shrink: 0;
+}
+.enrol-audio-drop strong {
+  font-size: 13px;
+  color: var(--emerald);
+}
+
+/* Age / Terms Checkbox */
+.enrol-check-row {
+  margin-bottom: 18px;
+}
+.enrol-checkbox-lbl {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--charcoal-mid);
+  cursor: pointer;
+}
+.enrol-checkbox-lbl input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--emerald);
+  flex-shrink: 0;
+}
+.enrol-checkbox-lbl a {
+  color: var(--emerald);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Honeypot (Strictly Off-Screen for Humans) */
+.enrol-hp-field {
+  position: absolute !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Human Verification Anti-Spam Gate */
+.enrol-human-box {
+  background: #faf8f1;
+  border: 1.5px solid rgba(4, 57, 39, 0.22);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+}
+.ehb-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--emerald);
+  margin-bottom: 9px;
+}
+.ehb-refresh {
+  margin-inline-start: auto;
+  background: var(--white);
+  border: 1px solid rgba(4, 57, 39, 0.22);
+  color: var(--emerald);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--t);
+}
+.ehb-refresh:hover {
+  border-color: var(--gold);
+  background: rgba(212, 175, 55, 0.16);
+  transform: rotate(90deg);
+}
+.ehb-input-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ehb-input-row input {
+  width: 112px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1.8px solid var(--emerald);
+  background: var(--white);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--emerald);
+  outline: none;
+}
+.ehb-input-row input:focus {
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.35);
+}
+.ehb-input-row input.field-valid {
+  border-color: #0f7a52;
+  background: #f0fdf4;
+}
+.ehb-input-row input.field-invalid {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+.ehb-hint {
+  font-size: 12px;
+  color: var(--charcoal-lite);
+}
+
+/* Primary Submit Button */
+.enrol-submit-btn {
+  width: 100%;
+  padding: 16px 24px;
+  border-radius: 999px;
+  border: 2px solid var(--emerald);
+  background: linear-gradient(135deg, #043927 0%, #0a5c3d 100%);
+  color: #f6e1a4;
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 12px 28px rgba(4, 57, 39, 0.24);
+  transition: var(--t);
+}
+.enrol-submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  box-shadow: 0 16px 36px rgba(4, 57, 39, 0.32);
+}
+.enrol-submit-btn.ready-100 {
+  background: linear-gradient(135deg, #043927 0%, #0f6e49 55%, #043927 100%);
+  border-color: var(--gold);
+  box-shadow: 0 14px 34px rgba(212, 175, 55, 0.34);
+}
+.enrol-submit-btn:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+.enrol-submit-note {
+  text-align: center;
+  font-size: 12px;
+  color: var(--charcoal-lite);
+  margin-top: 10px;
+}
+
+@media (max-width: 960px) {
+  .enrol-section { padding: 68px 0; }
+  .enrol-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .enrol-left { position: static; }
+  .enrol-card {
+    padding: 26px 22px 24px;
+    box-shadow: 6px 6px 0 var(--emerald), 0 18px 40px rgba(4, 57, 39, 0.1);
+  }
+}
+@media (max-width: 600px) {
+  .enrol-choice-grid,
+  .enrol-row-2 {
+    grid-template-columns: 1fr;
+  }
+  .enrol-meter-card {
+    flex-direction: column;
+    text-align: center;
+  }
+  .em-pills { justify-content: center; }
+}
