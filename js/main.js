@@ -86,6 +86,7 @@ function setLang(lang) {
   if (typeof selectRoadmapStage === 'function') selectRoadmapStage(_activeRoadmapStage);
   if (typeof selectReachHub === 'function') selectReachHub(_activeReachHub);
   if (typeof updateFamilyCalculator === 'function') updateFamilyCalculator();
+  if (typeof syncEnrolLanguage === 'function') syncEnrolLanguage();
 
   // If an article modal is open right now, re-render it live in the new language!
   const modal = document.getElementById('articleModal');
@@ -108,6 +109,7 @@ function setPricing(session, btn) {
 function selectPathwayAndScroll(pathNum) {
   const activeSelect = document.querySelector(`.path-select[data-path="${pathNum}"][data-session="${activePricingSession}"]`);
   const chosenPlan = activeSelect ? activeSelect.value : '';
+  if (typeof setEnrolIntent === 'function') setEnrolIntent('enrol');
   const durSel = document.getElementById('f_session_duration');
   const planSel = document.getElementById('f_plan');
   if (durSel) {
@@ -119,55 +121,274 @@ function selectPathwayAndScroll(pathNum) {
     planSel.value = chosenPlan;
     markField(planSel, true);
   }
+  // Open Optional Extras briefly so the parent sees their chosen plan pre-selected
+  const extrasBody = document.getElementById('enrolExtrasBody');
+  if (extrasBody && extrasBody.style.display === 'none' && typeof toggleEnrolExtras === 'function') {
+    toggleEnrolExtras();
+  }
   const el = document.getElementById('placement');
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-/* ── JUZ GRID ── */
-const juzGrid = document.getElementById('juzGrid');
-const juzNote = document.getElementById('juzNote');
-let selectedJuz = -1; // -1 = nothing selected yet (required)
-for (let i = 0; i <= 30; i++) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'juz-btn';
-  btn.textContent = i === 0 ? '0' : i;
-  btn.setAttribute('data-juz', i);
-  btn.onclick = () => {
-    selectedJuz = i;
-    document.querySelectorAll('.juz-btn').forEach(b => b.classList.remove('selected'));
-    document.querySelectorAll('.juz-btn').forEach(b => {
-      if (parseInt(b.dataset.juz) <= i && i > 0) b.classList.add('selected');
-    });
-    btn.classList.add('selected');
-    juzNote.textContent = i === 0 ? '0 Juz — Beginning from Qa\'ida' : `${i} Juz memorised`;
-    juzNote.style.color = 'var(--emerald)';
-    document.getElementById('err3').style.display = 'none';
-  };
-  juzGrid.appendChild(btn);
+/* ── JUZ TRACKER STATE (SLIDER IN OPTIONAL EXTRAS, BACKWARD-COMPAT WITH LEGACY JUZ GRID) ── */
+let selectedJuz = -1; // -1 = not specified
+function onJuzRangeChange(val) {
+  const n = parseInt(val, 10);
+  selectedJuz = isNaN(n) ? -1 : n;
+  const badge = document.getElementById('juzRangeBadge');
+  const isAr = window._QAA_LANG === 'ar';
+  if (badge) {
+    if (selectedJuz < 0) {
+      badge.textContent = isAr ? 'غير محدد' : 'Not specified';
+    } else if (selectedJuz === 0) {
+      badge.textContent = isAr ? '0 جزء (مبتدئ / نور البيان)' : '0 Juz (Beginner / Qa\'ida)';
+    } else if (selectedJuz === 30) {
+      badge.textContent = isAr ? '30 جزء (حافظ كامل)' : '30 Juz (Complete Hafiz)';
+    } else {
+      badge.textContent = isAr ? `${selectedJuz} جزء` : `${selectedJuz} Juz`;
+    }
+  }
 }
 
 /* ══════════════════════════════════════
-   VALIDATION HELPERS
+   VALIDATION & SECURITY SANITIZATION HELPERS
 ══════════════════════════════════════ */
 function showErr(id, msg) {
-  const el = document.getElementById(id);
+  const el = document.getElementById(id) || document.getElementById('enrolError');
+  if (!el) return;
   el.textContent = msg;
   el.style.display = 'flex';
   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-function clearErr(id) { document.getElementById(id).style.display = 'none'; }
+function clearErr(id) {
+  const el = document.getElementById(id) || document.getElementById('enrolError');
+  if (el) el.style.display = 'none';
+}
 
 function markField(el, valid) {
+  if (!el) return;
   el.classList.toggle('field-valid', valid);
   el.classList.toggle('field-invalid', !valid);
 }
 
-function checkInput(el) { return el && el.value.trim() !== ''; }
+const _CODE_INJECTION_RE = /(<\s*\/?\s*(script|iframe|svg|object|embed|style|img|link|meta)|javascript:|vbscript:|data:text\/html|on(error|load|click|mouseover)\s*=|<\?php|<!doctype|\b(union\s+select|drop\s+table|insert\s+into)\b|https?:\/\/)/i;
+const _KEYSMASH_RE = /^(asdf|qwer|zxcv|hjkl|yuio|bnm|fghj|dfgh|jkl|tyui|ghjk|wert|sdfg|xcvb|ضصث|صثق|ثقف|قفع|شسي|سيب|يبل|بلت|لتن|تنم|ئءؤ|ؤرلا)+$/i;
+
+function _hasCodeOrLink(val) {
+  return _CODE_INJECTION_RE.test(String(val || ''));
+}
+
+function _isGibberishWord(word) {
+  const clean = String(word || '').replace(/[-'.\u0640\u064B-\u065F]/g, '');
+  if (!clean) return true;
+  // Block 3+ identical consecutive chars (e.g. ييي, aaa, ببب)
+  if (/(.)\1\1/u.test(clean)) return true;
+  // Block mixed Arabic + Latin inside the exact same word (e.g. يبdfdf)
+  const hasArabic = /[\u0600-\u06FF]/.test(clean);
+  const hasLatin  = /[A-Za-z]/.test(clean);
+  if (hasArabic && hasLatin) return true;
+  // Block keyboard-smash patterns
+  if (_KEYSMASH_RE.test(clean)) return true;
+  // Block words >= 3 chars made of only 1 or 2 repeated unique chars (e.g. ييبب, اابب, abab)
+  const uniqueChars = new Set([...clean.toLowerCase()]);
+  if (clean.length >= 3 && uniqueChars.size <= 2) {
+    // Allow rare legitimate short words like "Alaa", "Ezz", "أمل" (3 unique), "علي" (3 unique)
+    // Only 2 unique chars in >= 4 letters (ييبب, abab, baba) or 1 unique char in >= 2 letters (بب, aa) is gibberish
+    if (uniqueChars.size === 1 && clean.length >= 2) return true;
+    if (uniqueChars.size === 2 && clean.length >= 4 && !/^(alaa|baba|mama|nana|tala|lala|sara|hana|maha|nada|rara|آلاء)$/i.test(clean)) return true;
+  }
+  return false;
+}
+
+function checkFullName(el) {
+  if (!el) return false;
+  const val = el.value.trim().replace(/\s+/g, ' ');
+  if (val.length < 5 || val.length > 100) return false;
+  if (_hasCodeOrLink(val)) return false;
+  // Only human letters (Arabic / Latin / Unicode), spaces, hyphen, apostrophe, dot (no digits or code symbols)
+  if (!/^[\p{L}\s'.-]+$/u.test(val)) return false;
+  const words = val.split(' ').filter(w => w.replace(/[^a-zA-Z\p{L}]/gu, '').length >= 2);
+  if (words.length < 2) return false; // Must enter First + Last name
+  if (words.some(_isGibberishWord)) return false;
+  return true;
+}
+
+function checkGoals(el) {
+  if (!el) return false;
+  const val = el.value.trim().replace(/\s+/g, ' ');
+  if (val.length < 10 || val.length > 2000) return false;
+  if (_hasCodeOrLink(val)) return false;
+  if (/(.)\1\1\1/u.test(val)) return false;
+  const words = val.split(' ').filter(w => /[\p{L}]{2,}/u.test(w));
+  if (words.length < 2) return false;
+  const validWords = words.filter(w => !_isGibberishWord(w));
+  if (validWords.length < 2) return false;
+  return true;
+}
+
+function checkProfession(el) {
+  if (!el) return false;
+  const val = el.value.trim().replace(/\s+/g, ' ');
+  if (val.length < 3 || val.length > 100) return false;
+  if (_hasCodeOrLink(val)) return false;
+  if (!/^[\p{L}\s/&'.-]+$/u.test(val)) return false;
+  const words = val.split(/[\s/&]+/).filter(Boolean);
+  if (words.length === 0) return false;
+  if (words.some(_isGibberishWord)) return false;
+  // Require at least 3 distinct letters across the whole profession entry (blocks يلب/ييبب-style smash)
+  const lettersOnly = val.replace(/[^\p{L}]/gu, '').toLowerCase();
+  if (lettersOnly.length < 3 || new Set([...lettersOnly]).size < 3) return false;
+  return true;
+}
+
+function checkCity(el) {
+  if (!el) return false;
+  const val = el.value.trim().replace(/\s+/g, ' ');
+  if (val.length < 2 || val.length > 80) return false;
+  if (_hasCodeOrLink(val)) return false;
+  if (!/^[\p{L}\s'.-]+$/u.test(val)) return false;
+  const words = val.split(' ').filter(Boolean);
+  if (words.some(_isGibberishWord)) return false;
+  return true;
+}
+
+function checkLongText(el, minChars = 15, minWords = 3) {
+  if (!el) return false;
+  const val = el.value.trim().replace(/\s+/g, ' ');
+  if (val.length < minChars || val.length > 2000) return false;
+  if (_hasCodeOrLink(val)) return false;
+  if (/(.)\1\1\1/u.test(val)) return false;
+  const words = val.split(' ').filter(w => /[\p{L}]{2,}/u.test(w) && !_isGibberishWord(w));
+  return words.length >= minWords;
+}
+
+function checkInput(el) { return el && el.value.trim() !== '' && !_hasCodeOrLink(el.value); }
 function checkSelect(el) { return el && el.value !== ''; }
-function checkEmail(el) { return el && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim()); }
-function checkAge(el) { const v = parseInt(el.value); return !isNaN(v) && v >= 4 && v <= 100; }
-function checkPhone(el) { return el && el.value.trim().length >= 7; }
+function checkEmail(el) { return el && /^[^\s@<>]{1,64}@[^\s@<>]{2,255}\.[^\s@<>]{2,}$/.test(el.value.trim()); }
+function checkAge(el) { const v = parseInt(el.value, 10); return !isNaN(v) && v >= 4 && v <= 100; }
+function checkPhone(el) {
+  if (!el) return false;
+  const raw = el.value.trim();
+  if (!/^[+\d\s().-]+$/.test(raw)) return false;
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length < 8 || digits.length > 15) return false;
+  // Reject all identical digits (e.g. 00000000 or 11111111)
+  if (/^(\d)\1+$/.test(digits)) return false;
+  return true;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   CONTENT DISARM & RECONSTRUCTION (CDR) + MAGIC-BYTE FILE SECURITY ENGINE
+   Prevents disguised executables, scripts, SVG XSS, and polyglot payloads
+   ════════════════════════════════════════════════════════════════════════ */
+async function _readHeaderBytes(file, len = 64) {
+  const slice = file.slice(0, Math.min(len, file.size));
+  const buf = await slice.arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+function _containsDangerousHeader(bytes) {
+  if (!bytes || bytes.length < 2) return true;
+  // Windows PE executable (MZ), Linux ELF (\x7FELF), Shell script (#!), ZIP/JAR/Office (PK\x03\x04)
+  if (bytes[0] === 0x4D && bytes[1] === 0x5A) return true;
+  if (bytes[0] === 0x7F && bytes[1] === 0x45 && bytes[2] === 0x4C && bytes[3] === 0x46) return true;
+  if (bytes[0] === 0x23 && bytes[1] === 0x21) return true;
+  if (bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04) return true;
+  // Text-based script / HTML / SVG / PHP signatures
+  let ascii = '';
+  for (let i = 0; i < bytes.length; i++) ascii += String.fromCharCode(bytes[i]);
+  if (/(<!doctype|<html|<svg|<script|<\?php|javascript:)/i.test(ascii)) return true;
+  return false;
+}
+
+async function _verifyAudioFileSafe(file) {
+  const ALLOWED_AUDIO = ['mp3', 'wav', 'm4a', 'webm', 'ogg', 'aac'];
+  const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (!ALLOWED_AUDIO.includes(ext)) {
+    return { ok: false, reason: 'Unsupported audio format. Allowed: MP3, WAV, M4A, WEBM, OGG, AAC.' };
+  }
+  if (file.size < 128 || file.size > MAX_AUDIO_BYTES) {
+    return { ok: false, reason: 'Audio file must be between 1 KB and 15 MB.' };
+  }
+  const b = await _readHeaderBytes(file, 64);
+  if (_containsDangerousHeader(b)) {
+    return { ok: false, reason: 'File rejected by security scanner: invalid or unsafe audio file header.' };
+  }
+  const isID3  = b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33; // MP3 ID3
+  const isMp3  = b[0] === 0xFF && (b[1] & 0xE0) === 0xE0;         // MP3 / AAC ADTS sync
+  const isWav  = b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x41 && b[10] === 0x56 && b[11] === 0x45;
+  const isOgg  = b[0] === 0x4F && b[1] === 0x67 && b[2] === 0x67 && b[3] === 0x53;
+  const isWebm = b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3;
+  const isMp4  = b.length >= 8 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70; // ftyp (m4a/mp4)
+  if (!(isID3 || isMp3 || isWav || isOgg || isWebm || isMp4)) {
+    return { ok: false, reason: 'Audio signature could not be verified. Please upload a genuine MP3, WAV, M4A, WEBM, OGG, or AAC recording.' };
+  }
+  return { ok: true };
+}
+
+async function _verifyAndSanitizePhoto(file) {
+  const ALLOWED_IMAGE = ['jpg', 'jpeg', 'png', 'webp'];
+  const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (!ALLOWED_IMAGE.includes(ext)) {
+    return { ok: false, reason: 'Unsupported photo format. Allowed: JPG, JPEG, PNG, or WEBP only (SVG/scripts blocked).' };
+  }
+  if (file.size < 128 || file.size > MAX_PHOTO_BYTES) {
+    return { ok: false, reason: 'Photo file must be under 5 MB.' };
+  }
+  const b = await _readHeaderBytes(file, 64);
+  if (_containsDangerousHeader(b)) {
+    return { ok: false, reason: 'Image rejected by security scanner: unsafe or disguised file content.' };
+  }
+  const isJpeg = b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF;
+  const isPng  = b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47;
+  const isWebp = b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
+  if (!(isJpeg || isPng || isWebp)) {
+    return { ok: false, reason: 'Photo signature mismatch — file does not appear to be a genuine JPG, PNG, or WEBP image.' };
+  }
+
+  // Content Disarm & Reconstruction (CDR): Decode pixels and re-encode via clean <canvas>
+  // Strips 100% of EXIF, GPS, comments, steganographic scripts, and polyglot trailing payloads!
+  try {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Invalid image pixels'));
+        el.src = objectUrl;
+      });
+      const maxDim = 1200;
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      if (!w || !h || w < 16 || h < 16) {
+        return { ok: false, reason: 'Image dimensions are too small or corrupted.' };
+      }
+      if (w > maxDim || h > maxDim) {
+        const scale = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const cleanBlob = await new Promise((resolve, reject) => {
+        canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('Re-encode failed'))), 'image/jpeg', 0.88);
+      });
+      return { ok: true, cleanBlob, safeExt: 'jpg', contentType: 'image/jpeg' };
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch (_) {
+    return { ok: false, reason: 'Could not verify image pixels. Please choose a valid, uncorrupted photo.' };
+  }
+}
 
 /* ══════════════════════════════════════════════════
    SESSION DURATION → PLAN SYNC
@@ -190,7 +411,8 @@ const PLANS = {
 };
 function syncSessionToPlans(duration) {
   const sel = document.getElementById('f_plan');
-  sel.innerHTML = '<option value="">— Select your plan —</option>';
+  if (!sel) return;
+  sel.innerHTML = '<option value="">Decide after evaluation</option>';
   if (!duration || !PLANS[duration]) return;
   PLANS[duration].forEach(p => {
     const opt = document.createElement('option');
@@ -198,39 +420,344 @@ function syncSessionToPlans(duration) {
     opt.textContent = p.label;
     sel.appendChild(opt);
   });
-  markField(sel, false);
+  sel.classList.remove('field-valid', 'field-invalid');
 }
 
-/* ══════════════════════════════════════════════════
-   COUNTRY → CITY DYNAMIC POPULATION
-══════════════════════════════════════════════════ */
-/* ══════════════════════════════════════════════════
-   STEP VALIDATION FUNCTIONS
-══════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════════════════
+   QUICK INTERACTIVE SPLIT-COLUMN ENROLMENT & FREE EVALUATION ENGINE
+═══════════════════════════════════════════════════════════════════════════ */
+let _enrolIntent = 'trial';     // 'trial' | 'enrol'
+let _enrolWho = 'child';        // 'self' | 'child'
+let _enrolTeacherPref = 'No preference';
+let _enrolStudents = [{ name: '', age: '', course: 'Not sure yet — please advise' }];
+let _enrolLastPct = 33;
+let _formLoadedAt = Date.now();
+let _humanA = 5;
+let _humanB = 7;
+let _humanExpected = 12;
 
-/* ── STEP 1: PROFILE ── */
-function validateStep1() {
-  clearErr('err1');
-  const name     = document.getElementById('f_name');
-  const age      = document.getElementById('f_age');
-  const goals    = document.getElementById('f_goals');
-  const dur      = document.getElementById('f_session_duration');
-  const plan     = document.getElementById('f_plan');
-  const prof     = document.getElementById('f_profession');
-  let errors = [];
+const ENROL_COURSES = [
+  'Not sure yet — please advise',
+  'Foundation Reading (Noor Al-Bayan / Al-Qaida)',
+  'Qur\'an Recitation & Tajweed',
+  'Qur\'an Memorisation (Hifz & Muraja\'ah)',
+  'Arabic Language & Qur\'anic Arabic',
+  'Islamic Studies for Kids & Youth',
+  'Ijazah Track (Founder\'s Mentorship)'
+];
 
-  if (!checkInput(name))   { markField(name, false);  errors.push('Full Name'); }       else markField(name, true);
-  if (!checkAge(age))      { markField(age, false);   errors.push('Age (4–100)'); }     else markField(age, true);
-  if (!checkInput(goals))  { markField(goals, false); errors.push('Study Goals'); }     else markField(goals, true);
-  if (!checkSelect(dur))   { markField(dur, false);   errors.push('Session Duration'); }else markField(dur, true);
-  if (!checkSelect(plan))  { markField(plan, false);  errors.push('Preferred Plan'); }  else markField(plan, true);
-  if (!checkInput(prof))   { markField(prof, false);   errors.push('Profession'); }        else markField(prof, true);
+function _escHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
-  if (errors.length) {
-    showErr('err1', 'Please complete: ' + errors.join(', ') + '.');
-    return;
+function _isValidLearnerName(raw) {
+  const val = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (val.length < 2 || val.length > 80) return false;
+  if (_hasCodeOrLink(val)) return false;
+  if (!/^[\p{L}\s'.-]+$/u.test(val)) return false;
+  const words = val.split(' ').filter(Boolean);
+  if (words.some(_isGibberishWord)) return false;
+  return true;
+}
+
+function refreshHumanChallenge() {
+  _humanA = Math.floor(Math.random() * 8) + 2; // 2..9
+  _humanB = Math.floor(Math.random() * 8) + 2; // 2..9
+  _humanExpected = _humanA + _humanB;
+  const qEl = document.getElementById('humanMathQuestion');
+  if (qEl) qEl.textContent = `${_humanA} + ${_humanB}`;
+  const ansEl = document.getElementById('f_human_ans');
+  if (ansEl) {
+    ansEl.value = '';
+    ansEl.classList.remove('field-valid', 'field-invalid');
   }
-  nextStep(2);
+  updateEnrolProgress();
+}
+
+function setEnrolIntent(intent) {
+  _enrolIntent = intent === 'enrol' ? 'enrol' : 'trial';
+  const tBtn = document.getElementById('intentTrialBtn');
+  const eBtn = document.getElementById('intentEnrolBtn');
+  if (tBtn) tBtn.classList.toggle('active', _enrolIntent === 'trial');
+  if (eBtn) eBtn.classList.toggle('active', _enrolIntent === 'enrol');
+  syncEnrolLanguage();
+  updateEnrolProgress();
+}
+
+function setEnrolWho(who) {
+  _enrolWho = who === 'self' ? 'self' : 'child';
+  const sBtn = document.getElementById('whoSelfBtn');
+  const cBtn = document.getElementById('whoChildBtn');
+  if (sBtn) sBtn.classList.toggle('active', _enrolWho === 'self');
+  if (cBtn) cBtn.classList.toggle('active', _enrolWho === 'child');
+  syncEnrolLanguage();
+  renderEnrolStudents();
+  updateEnrolProgress();
+}
+
+function setTeacherPref(btn) {
+  if (!btn) return;
+  _enrolTeacherPref = btn.getAttribute('data-pref') || 'No preference';
+  document.querySelectorAll('.enrol-pref-pill').forEach(b => b.classList.toggle('active', b === btn));
+}
+
+function toggleEnrolExtras() {
+  const body = document.getElementById('enrolExtrasBody');
+  const icon = document.getElementById('enrolExtrasIcon');
+  const toggle = document.getElementById('enrolExtrasToggle');
+  if (!body) return;
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'block';
+  if (icon) icon.textContent = isOpen ? '+' : '−';
+  if (toggle) toggle.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+}
+
+function renderEnrolStudents() {
+  const list = document.getElementById('enrolStudentsList');
+  if (!list) return;
+  const isAr = window._QAA_LANG === 'ar';
+
+  list.innerHTML = _enrolStudents.map((stu, idx) => {
+    const isSelfPrimary = _enrolWho === 'self' && idx === 0;
+    const badgeLabel = isSelfPrimary
+      ? (isAr ? 'أنت (الطالب الأساسي)' : 'Self (Primary Learner)')
+      : (isAr ? `الطالب ${idx + 1}` : `Student ${idx + 1}`);
+    const ageLabel = isSelfPrimary
+      ? (isAr ? 'عمرك (سنوات)' : 'Your age (years)')
+      : (isAr ? 'عمر الطالب (من 4 سنوات فما فوق)' : 'Student age (4+ years)');
+    const nameLabel = isAr ? 'اسم الطالب / الطفل' : 'Student / child name';
+    const namePh = isAr ? 'مثال: عمر أحمد' : 'e.g. Omar Ahmad';
+    const courseLabel = isAr ? 'المسار المفضّل (اختياري)' : 'Course of interest (optional)';
+
+    const optionsHtml = ENROL_COURSES.map(c =>
+      `<option value="${_escHtml(c)}"${stu.course === c ? ' selected' : ''}>${_escHtml(c)}</option>`
+    ).join('');
+
+    return (
+      `<div class="enrol-student-card" data-stu-idx="${idx}">` +
+        `<div class="esc-head">` +
+          `<span class="esc-badge">${badgeLabel}</span>` +
+          (idx > 0
+            ? `<button type="button" class="esc-remove" onclick="removeEnrolStudent(${idx})">${isAr ? '✕ حذف' : '✕ Remove'}</button>`
+            : '') +
+        `</div>` +
+        (isSelfPrimary
+          ? `<div class="enrol-row-2">` +
+              `<div class="enrol-field" style="margin-bottom:0;">` +
+                `<label>${ageLabel} <span class="req-star">*</span></label>` +
+                `<input type="number" min="4" max="100" placeholder="e.g. 28" value="${_escHtml(stu.age)}" oninput="updateEnrolStudent(${idx},'age',this.value)">` +
+              `</div>` +
+              `<div class="enrol-field" style="margin-bottom:0;">` +
+                `<label>${courseLabel}</label>` +
+                `<select onchange="updateEnrolStudent(${idx},'course',this.value)">${optionsHtml}</select>` +
+              `</div>` +
+            `</div>`
+          : `<div class="enrol-row-2" style="margin-bottom:12px;">` +
+              `<div class="enrol-field" style="margin-bottom:0;">` +
+                `<label>${nameLabel} <span class="req-star">*</span></label>` +
+                `<input type="text" placeholder="${namePh}" value="${_escHtml(stu.name)}" oninput="updateEnrolStudent(${idx},'name',this.value)">` +
+              `</div>` +
+              `<div class="enrol-field" style="margin-bottom:0;">` +
+                `<label>${ageLabel} <span class="req-star">*</span></label>` +
+                `<input type="number" min="4" max="100" placeholder="4–100" value="${_escHtml(stu.age)}" oninput="updateEnrolStudent(${idx},'age',this.value)">` +
+              `</div>` +
+            `</div>` +
+            `<div class="enrol-field" style="margin-bottom:0;">` +
+              `<label>${courseLabel}</label>` +
+              `<select onchange="updateEnrolStudent(${idx},'course',this.value)">${optionsHtml}</select>` +
+            `</div>`
+        ) +
+      `</div>`
+    );
+  }).join('');
+
+  const sibPill = document.getElementById('enrolSiblingPill');
+  if (sibPill) {
+    if (_enrolStudents.length >= 2) {
+      sibPill.style.display = 'inline-flex';
+      sibPill.textContent = isAr
+        ? (_enrolStudents.length >= 3 ? '🎉 خصم الإخوة (-10% / -15%) مُفعّل!' : '🎉 خصم الأخ الثاني (-10%) مُفعّل!')
+        : (_enrolStudents.length >= 3 ? '🎉 Sibling Discount (-10% / -15%) Unlocked!' : '🎉 2nd Sibling Discount (-10%) Unlocked!');
+    } else {
+      sibPill.style.display = 'none';
+    }
+  }
+}
+
+function addEnrolStudent() {
+  if (_enrolStudents.length >= 6) return;
+  _enrolStudents.push({ name: '', age: '', course: 'Not sure yet — please advise' });
+  renderEnrolStudents();
+  updateEnrolProgress();
+}
+
+function removeEnrolStudent(idx) {
+  if (_enrolStudents.length <= 1) return;
+  _enrolStudents.splice(idx, 1);
+  renderEnrolStudents();
+  updateEnrolProgress();
+}
+
+function updateEnrolStudent(idx, field, val) {
+  if (!_enrolStudents[idx]) return;
+  _enrolStudents[idx][field] = val;
+  updateEnrolProgress();
+}
+
+function syncEnrolLanguage() {
+  const isAr = window._QAA_LANG === 'ar';
+  const kicker = document.getElementById('enrolKicker');
+  const title  = document.getElementById('enrolTitle');
+  const lead   = document.getElementById('enrolLead');
+  const list   = document.getElementById('enrolBenefits');
+  const subTxt = document.getElementById('submitEnrolText');
+  const subNote = document.getElementById('submitEnrolNote');
+  const nameHint = document.getElementById('fNameHint');
+  const stuHint  = document.getElementById('studentsHint');
+
+  if (_enrolIntent === 'enrol') {
+    if (kicker) kicker.textContent = isAr ? 'التسجيل المباشر' : 'ENROLMENT';
+    if (title) title.innerHTML = isAr
+      ? 'سجّل معنا <em>اليوم</em> وابدأ رحلتك'
+      : 'Enrol With Us <em>Today</em>';
+    if (lead) lead.textContent = isAr
+      ? 'املأ هذا النموذج السريع وسيتواصل معك فريق القبول خلال يوم عمل واحد لتأكيد الجدول وتفعيل حساب البورتال.'
+      : 'Fill in this quick form and our Admissions team will contact you within one working day to confirm your schedule and set up your portal access.';
+    if (list) {
+      const items = isAr
+        ? [
+            'ابدأ الحصص فور الاتفاق على الجدول المناسب',
+            'معلمون ومعلمات مجازون — حسب اختيارك',
+            'توقيت دقيق حسب منطقتك الزمنية دون تعارض',
+            'حساب عائلي واحد يجمع جميع أبنائك'
+          ]
+        : [
+            'Start classes as soon as your schedule is agreed',
+            'Male or female Ijazah-certified teacher — your choice',
+            'Scheduled in your local timezone (US / UK / CA / EU / AU)',
+            'One Portal login for the whole family'
+          ];
+      list.innerHTML = items.map(t => `<li><span class="eb-chk">✓</span><span>${t}</span></li>`).join('');
+    }
+    if (subTxt) subTxt.textContent = isAr ? 'إرسال طلب التسجيل' : 'Complete enrolment request';
+    if (subNote) subNote.textContent = isAr ? 'لا يُطلب بطاقة بنكية الآن · سنتواصل لتأكيد المواعيد' : 'No card required today · We confirm your schedule first';
+  } else {
+    if (kicker) kicker.textContent = isAr ? 'جلسة تقييم مجانية' : 'FREE PLACEMENT EVALUATION';
+    if (title) title.innerHTML = isAr
+      ? 'احجز <em>جلسة التقييم المجانية</em> اليوم'
+      : 'Sign Up for Your <em>Free Evaluation</em> Today';
+    if (lead) lead.textContent = isAr
+      ? 'املأ هذا النموذج المختصر خلال 60 ثانية وسيتواصل معك فريق القبول خلال يوم عمل واحد لتنسيق موعد جلسة التقييم الفردية.'
+      : 'Fill in this quick 60-second form and our Admissions team will reach out within one working day to confirm your ideal schedule and activate your portal access.';
+    if (list) {
+      const items = isAr
+        ? [
+            'جلسة تقييم فردية مباشرة (20–30 دقيقة)',
+            'بدون بطاقة بنكية · وبدون أي التزام مسبق',
+            'معلمون ومعلمات مجازون — حسب اختيارك',
+            'توقيت دقيق حسب منطقتك الزمنية (أمريكا / بريطانيا / كندا / أوروبا)',
+            'حساب عائلي واحد لجميع أبنائك داخل البورتال'
+          ]
+        : [
+            '20–30 min 1-on-1 live diagnostic evaluation',
+            'No card details required · Zero obligation',
+            'Male or female certified Ijazah teacher — your choice',
+            'Scheduled in your local timezone (US / UK / CA / EU / AU)',
+            'One family login for all your children'
+          ];
+      list.innerHTML = items.map(t => `<li><span class="eb-chk">✓</span><span>${t}</span></li>`).join('');
+    }
+    if (subTxt) subTxt.textContent = isAr ? 'اطلب جلسة التقييم المجانية' : 'Request free evaluation';
+    if (subNote) subNote.textContent = isAr ? 'التسجيل مجاني · بدون بطاقة بنكية · بدون التزام' : 'Free to register · No card required · No obligation';
+  }
+
+  if (nameHint) {
+    nameHint.textContent = _enrolWho === 'self'
+      ? (isAr ? 'اسمك الكامل كطالب (الاسم الأول واسم العائلة).' : 'Your full name, as the learner.')
+      : (isAr ? 'اسم ولي الأمر الذي سنتواصل معه.' : 'The parent or guardian we should speak to.');
+  }
+  if (stuHint) {
+    stuHint.innerHTML = _enrolWho === 'self'
+      ? (isAr ? 'أدخل عمرك أولًا، واضغط <strong>+ أضف طالبًا آخر</strong> لإضافة فرد آخر من الأسرة على نفس الحساب.' : 'Your own details first. Tap <strong>+ Add another student</strong> to register a family member on the same account.')
+      : (isAr ? 'أدخل بيانات طفلك (من عمر 4 سنوات فما فوق). اضغط <strong>+ أضف طالبًا آخر</strong> لتسجيل الإخوة معًا والاستفادة من خصم العائلة.' : 'Add your child\'s details (age 4+). Tap <strong>+ Add another student</strong> to register siblings on the same family account.');
+  }
+  onJuzRangeChange(selectedJuz);
+  renderEnrolStudents();
+  updateEnrolProgress();
+}
+
+function updateEnrolProgress() {
+  const isAr = window._QAA_LANG === 'ar';
+  const nameEl  = document.getElementById('f_name');
+  const emailEl = document.getElementById('f_email');
+  const waEl    = document.getElementById('f_whatsapp');
+  const ctryEl  = document.getElementById('f_country');
+  const termsEl = document.getElementById('f_terms');
+  const mathEl  = document.getElementById('f_human_ans');
+
+  const contactDone = checkFullName(nameEl) && checkEmail(emailEl) && checkPhone(waEl) && checkSelect(ctryEl);
+  const studentsValid = _enrolStudents.length > 0 && _enrolStudents.every((s, idx) => {
+    const a = parseInt(s.age, 10);
+    const ageOk = !isNaN(a) && a >= 4 && a <= 100;
+    const isSelfPrimary = _enrolWho === 'self' && idx === 0;
+    const nameOk = isSelfPrimary ? true : _isValidLearnerName(s.name);
+    return ageOk && nameOk;
+  });
+  const mathAns = mathEl ? parseInt(mathEl.value, 10) : NaN;
+  const mathOk = mathAns === _humanExpected;
+  if (mathEl && mathEl.value.trim() !== '') {
+    markField(mathEl, mathOk);
+  }
+  const finalDone = studentsValid && Boolean(termsEl && termsEl.checked) && mathOk;
+
+  let pct = 33;
+  if (contactDone) pct += 33;
+  if (finalDone) pct += 34;
+  if (pct > 100) pct = 100;
+
+  const ring = document.getElementById('enrolRingFill');
+  if (ring) {
+    const circ = 163.36;
+    ring.style.strokeDashoffset = (circ * (1 - pct / 100)).toFixed(2);
+  }
+  const pctEl = document.getElementById('enrolPctText');
+  if (pctEl) pctEl.textContent = pct + '%';
+
+  const p2 = document.getElementById('emPill2');
+  const p3 = document.getElementById('emPill3');
+  if (p2) p2.classList.toggle('done', contactDone);
+  if (p3) p3.classList.toggle('done', finalDone);
+
+  const stTitle = document.getElementById('enrolStatusTitle');
+  const stSub   = document.getElementById('enrolStatusSub');
+  const meter   = document.getElementById('enrolMeterCard');
+  const subBtn  = document.getElementById('submitEnrolBtn');
+
+  if (pct === 100) {
+    if (stTitle) stTitle.textContent = isAr ? '100% جاهز للإرسال — أحسنت!' : '100% Ready — Tap Submit below!';
+    if (stSub)   stSub.textContent   = isAr ? 'تم التحقق من كل البيانات وحماية مكافحة السبام.' : 'All details & human check verified. Your seat awaits!';
+  } else if (contactDone) {
+    if (stTitle) stTitle.textContent = isAr ? 'المرحلة 2 من 3 مكتملة — تبقّى خطوة أخيرة!' : 'Step 2 of 3 Complete — Almost there!';
+    if (stSub)   stSub.textContent   = isAr ? 'أكمل عمر الطالب، والموافقة، وسؤال التحقق السريع.' : 'Just add learner age (4+), tick terms & quick math check.';
+  } else {
+    if (stTitle) stTitle.textContent = isAr ? 'المرحلة 1 من 3 مكتملة — بداية ممتازة!' : 'Step 1 of 3 Complete — Great start!';
+    if (stSub)   stSub.textContent   = isAr ? 'أضف بيانات التواصل الآن (أقل من 30 ثانية).' : 'Add your contact details next (~30 seconds left).';
+  }
+
+  if (meter) {
+    meter.classList.toggle('complete', pct === 100);
+    if (pct > _enrolLastPct) {
+      meter.classList.remove('pulse-hit');
+      void meter.offsetWidth;
+      meter.classList.add('pulse-hit');
+    }
+  }
+  if (subBtn) subBtn.classList.toggle('ready-100', pct === 100);
+  _enrolLastPct = pct;
 }
 
 /* ── SUPABASE CLIENT HELPER ── */
@@ -385,211 +912,207 @@ function _setRefUI(state) {
   }
 }
 
-async function validateStep2() {
-  clearErr('err2');
-  const phone    = document.getElementById('f_phone');
-  const whatsapp = document.getElementById('f_whatsapp');
-  const email    = document.getElementById('f_email');
-  const country  = document.getElementById('f_country');
-  const city     = document.getElementById('f_city');
-  let errors = [];
-
-  if (!checkPhone(phone))    { markField(phone, false);    errors.push('Phone Number'); }       else markField(phone, true);
-  if (!checkPhone(whatsapp)) { markField(whatsapp, false); errors.push('WhatsApp Number'); }    else markField(whatsapp, true);
-  if (!checkEmail(email))    { markField(email, false);    errors.push('valid Email Address'); } else markField(email, true);
-  if (!checkSelect(country)) { markField(country, false);  errors.push('Country'); }            else markField(country, true);
-  if (!checkInput(city))     { markField(city, false);     errors.push('City'); }               else markField(city, true);
-  const tz = document.getElementById('f_timezone');
-  if (!checkSelect(tz))      { markField(tz, false);       errors.push('Time Zone'); }          else markField(tz, true);
-
-  if (errors.length) {
-    showErr('err2', 'Please complete: ' + errors.join(', ') + '.');
-    return;
-  }
-
-  // ── If referral code was typed but not yet checked (fast typer), wait for it ──
-  const refInput = document.getElementById('f_referral_code');
-  const refCode  = refInput ? refInput.value.trim().toUpperCase() : '';
-  if (refCode && !window._referralState.checked) {
-    clearTimeout(_referralDebounce);
-    _setRefUI('checking');
-    await _lookupReferral(refCode);
-  }
-
-  // Invalid code entered? Warn but don't block — student can still continue
-  if (refCode && !window._referralState.valid) {
-    const confirmed = confirm(
-      '⚠️ The referral code "' + refCode + '" was not recognised.\n\nDo you want to continue without a referral code?'
-    );
-    if (!confirmed) return; // let them fix it
-    // Clear the invalid code so it isn't saved
-    if (refInput) refInput.value = '';
-    window._referralState = { code:'', partnerId:'', partnerName:'', valid:false, checked:false };
-    _setRefUI('idle');
-  }
-
-  nextStep(3);
-}
-
-/* ── STEP 3: HIFZ ── */
-function validateStep3() {
-  clearErr('err3');
-  const level = document.getElementById('f_level');
-
-  if (selectedJuz === -1) {
-    showErr('err3', 'Please select your Juz count (select 0 if you are a complete beginner).');
-    juzNote.style.color = '#c0392b';
-    return;
-  }
-  if (!checkSelect(level)) {
-    markField(level, false);
-    showErr('err3', 'Please select your Current Recitation Level.');
-    return;
-  }
-  markField(level, true);
-  nextStep(4);
-}
-
-/* ── STEP 4: MEDIA ── */
+/* ── AUDIO UPLOAD SECURITY CHECK (MAGIC-BYTE VERIFIER) ── */
 let audioUploaded = false;
-function markUpload(zoneId, statusId, input) {
+async function markUpload(zoneId, statusId, input) {
   const zone   = document.getElementById(zoneId);
   const status = document.getElementById(statusId);
-  if (input.files && input.files.length > 0) {
-    const name = input.files[0].name;
-    status.textContent = ' ✓ ' + name;
-    status.style.color = '#0f7a52';
-    zone.classList.add('zone-valid');
-    zone.classList.remove('zone-invalid');
-    if (zoneId === 'audioZone') audioUploaded = true;
-    clearErr('err4');
-  }
-}
-function validateStep4() {
-  clearErr('err4');
-  // Audio and photo are both optional (recommended) so families are never blocked from completing enrollment.
-  nextStep(5);
-}
+  if (!input.files || input.files.length === 0) return;
+  const file = input.files[0];
 
-/* ── STEP 5: TRACK ── */
-function validateStep5() {
-  clearErr('err5');
-  const trackSel = document.getElementById('ijazahSelect');
-  const terms    = document.getElementById('f_terms');
-  let errors = [];
-
-  if (!checkSelect(trackSel)) { markField(trackSel, false); errors.push('Track Selection'); } else markField(trackSel, true);
-
-  if (trackSel.value === 'yes') {
-    const bg  = document.getElementById('f_islamic_bg');
-    const hl  = document.getElementById('f_hifz_level');
-    const mot = document.getElementById('f_motivation');
-    if (!checkInput(bg))  { markField(bg, false);  errors.push('Islamic Studies Background'); } else markField(bg, true);
-    if (!checkSelect(hl)) { markField(hl, false);  errors.push('Full Memorisation Level'); }    else markField(hl, true);
-    if (!checkInput(mot)) { markField(mot, false); errors.push('Primary Motivation'); }         else markField(mot, true);
+  if (status) {
+    status.textContent = ' · ⏳ Verifying file safety…';
+    status.style.color = '#92400e';
   }
 
-  if (!terms.checked) {
-    terms.style.outline = '2px solid #e74c3c';
-    errors.push('agreement to Terms, Privacy & Refund Policy');
-  } else {
-    terms.style.outline = 'none';
-  }
+  const check = zoneId === 'audioZone'
+    ? await _verifyAudioFileSafe(file)
+    : await _verifyAndSanitizePhoto(file);
 
-  if (errors.length) {
-    showErr('err5', 'Please complete: ' + errors.join(', ') + '.');
+  if (!check.ok) {
+    input.value = '';
+    if (status) {
+      status.textContent = ' · ✗ ' + check.reason;
+      status.style.color = '#c0392b';
+    }
+    if (zone) {
+      zone.classList.remove('zone-valid');
+      zone.classList.add('zone-invalid');
+    }
+    if (zoneId === 'audioZone') audioUploaded = false;
+    showErr('enrolError', check.reason);
     return;
   }
-  nextStep(6);
+
+  if (status) {
+    status.textContent = ' · ✓ ' + file.name + ' (Verified Safe)';
+    status.style.color = '#0f7a52';
+  }
+  if (zone) {
+    zone.classList.add('zone-valid');
+    zone.classList.remove('zone-invalid');
+  }
+  if (zoneId === 'audioZone') audioUploaded = true;
+  clearErr('enrolError');
 }
 
-/* ── STEP NAVIGATION ── */
-let currentStep = 1;
-function nextStep(n) {
-  document.getElementById('step' + currentStep).classList.remove('active');
-  document.getElementById('step' + n).classList.add('active');
-  document.querySelectorAll('.prog-step').forEach(s => {
-    const sn = parseInt(s.dataset.step);
-    s.classList.remove('active', 'done');
-    if (sn === n) s.classList.add('active');
-    if (sn < n)  s.classList.add('done');
+function resetEnrolForm() {
+  const card = document.getElementById('enrolFormCard');
+  if (!card) return;
+  Array.from(card.children).forEach(ch => {
+    if (ch.id === 'formSuccess') ch.style.display = 'none';
+    else if (ch.id === 'familyBanner' || ch.id === 'enrolError') ch.style.display = 'none';
+    else ch.style.display = '';
   });
-  currentStep = n;
-  document.querySelector('.placement-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function toggleIjazah(sel) {
-  const extra = document.getElementById('ijazahExtra');
-  extra.classList.toggle('visible', sel.value === 'yes');
+  ['f_name', 'f_email', 'f_whatsapp', 'f_country', 'f_referral_code', 'f_goals', 'f_audio'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.value = ''; el.classList.remove('field-valid', 'field-invalid'); }
+  });
+  const terms = document.getElementById('f_terms');
+  if (terms) terms.checked = false;
+  const juzEl = document.getElementById('f_juz_range');
+  if (juzEl) juzEl.value = '-1';
+  onJuzRangeChange(-1);
+  _enrolStudents = [{ name: '', age: '', course: 'Not sure yet — please advise' }];
+  _formLoadedAt = Date.now();
+  renderEnrolStudents();
+  refreshHumanChallenge();
+  updateEnrolProgress();
+  const placement = document.getElementById('placement');
+  if (placement) placement.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 async function submitForm() {
-
-  /* ── helpers ── */
   const $ = id => document.getElementById(id);
-  const btn = document.querySelector('#step6 .btn-next');
-  const setStatus = msg => { btn.innerHTML = msg; };
+  const isAr = window._QAA_LANG === 'ar';
+  const btn = $('submitEnrolBtn');
+  clearErr('enrolError');
 
-  const ALLOWED_AUDIO = ['mp3','wav','m4a','webm','ogg','aac'];
-  const ALLOWED_IMAGE = ['jpg','jpeg','png','webp'];
-  const MAX_AUDIO_MB  = 15;
-  const MAX_PHOTO_MB  = 5;
+  // ── 1. ANTI-SPAM BOT GATE: HONEYPOT + MIN FILL TIME + HUMAN MATH CHECK ──
+  const hpVal = ($('f_website_hp')?.value || '').trim();
+  if (hpVal !== '') {
+    showErr('enrolError', isAr ? 'تعذّر التحقق من الطلب.' : 'Automated submission blocked.');
+    return;
+  }
+  if (Date.now() - _formLoadedAt < 2500) {
+    showErr('enrolError', isAr ? 'يُرجى التمهّل ثوانٍ بسيطة ثم إعادة المحاولة.' : 'Please take a moment to review your details before submitting.');
+    return;
+  }
+  const humanInput = $('f_human_ans');
+  const humanVal = parseInt((humanInput?.value || '').trim(), 10);
+  if (isNaN(humanVal) || humanVal !== _humanExpected) {
+    markField(humanInput, false);
+    showErr(
+      'enrolError',
+      isAr
+        ? `إجابة سؤال التحقق غير صحيحة. يُرجى حل السؤال الجديد (${_humanA} + ${_humanB}) للتأكيد أنك إنسان.`
+        : 'Quick human check answer was incorrect. Please solve the refreshed math question below.'
+    );
+    refreshHumanChallenge();
+    if (humanInput) humanInput.focus();
+    return;
+  }
+  markField(humanInput, true);
 
-  // ── Wait briefly for Supabase client if ESM module is still initializing ──
-  const sb = await _waitForSupabase(5000);
-  if (!sb) {
-    alert('Connection not ready. Please check your internet connection, refresh the page, and try again.');
+  // ── 2. VALIDATE CORE CONTACT & STUDENT DETAILS ──
+  const nameEl    = $('f_name');
+  const emailEl   = $('f_email');
+  const waEl      = $('f_whatsapp');
+  const countryEl = $('f_country');
+  const termsEl   = $('f_terms');
+  const goalsEl   = $('f_goals');
+  const errors = [];
+
+  if (!checkFullName(nameEl)) {
+    markField(nameEl, false);
+    errors.push(isAr ? 'الاسم الكامل (اسمان حقيقيان على الأقل)' : 'Full name (first & last real name)');
+  } else markField(nameEl, true);
+
+  if (!checkEmail(emailEl)) {
+    markField(emailEl, false);
+    errors.push(isAr ? 'بريد إلكتروني صحيح' : 'Valid email address');
+  } else markField(emailEl, true);
+
+  if (!checkPhone(waEl)) {
+    markField(waEl, false);
+    errors.push(isAr ? 'رقم واتساب / هاتف صحيح (8–15 رقمًا مع رمز الدولة)' : 'Valid WhatsApp/Phone with country code (8–15 digits)');
+  } else markField(waEl, true);
+
+  if (!checkSelect(countryEl)) {
+    markField(countryEl, false);
+    errors.push(isAr ? 'الدولة' : 'Country');
+  } else markField(countryEl, true);
+
+  let primaryAge = null;
+  let anyIjazah = false;
+  _enrolStudents.forEach((stu, idx) => {
+    const isSelfPrimary = _enrolWho === 'self' && idx === 0;
+    const ageNum = parseInt(stu.age, 10);
+    const label = isSelfPrimary ? (isAr ? 'عمرك' : 'Your age') : (isAr ? `الطالب ${idx + 1}` : `Student ${idx + 1}`);
+    if (isNaN(ageNum) || ageNum < 4 || ageNum > 100) {
+      errors.push(isAr ? `${label}: العمر يجب أن يكون من 4 إلى 100 سنة` : `${label}: age must be between 4 and 100`);
+    } else if (primaryAge === null) {
+      primaryAge = ageNum;
+    }
+    if (!isSelfPrimary && !_isValidLearnerName(stu.name)) {
+      errors.push(isAr ? `${label}: يُرجى كتابة اسم حقيقي واضح` : `${label}: please enter a valid name`);
+    }
+    if ((stu.course || '').toLowerCase().includes('ijazah')) anyIjazah = true;
+  });
+
+  if (goalsEl && goalsEl.value.trim() && _hasCodeOrLink(goalsEl.value)) {
+    markField(goalsEl, false);
+    errors.push(isAr ? 'الملاحظات تحتوي على رموز أو روابط غير مسموح بها' : 'Notes contain disallowed links or code');
+  }
+
+  if (!termsEl || !termsEl.checked) {
+    errors.push(isAr ? 'تأكيد السن (16+ أو ولي أمر) والموافقة على الشروط والخصوصية' : 'Age/guardian confirmation & Terms/Privacy checkbox');
+  }
+
+  if (errors.length) {
+    showErr('enrolError', (isAr ? 'يُرجى استكمال أو تصحيح: ' : 'Please check: ') + errors.join(' · ') + '.');
     return;
   }
 
-  // ── Validate optional files when provided ──
+  // ── 3. OPTIONAL REFERRAL CODE FINALIZATION ──
+  const refInput = $('f_referral_code');
+  const refCodeTyped = refInput ? refInput.value.trim().toUpperCase() : '';
+  if (refCodeTyped && !window._referralState.checked) {
+    clearTimeout(_referralDebounce);
+    await _lookupReferral(refCodeTyped);
+  }
+
+  // ── 4. SUPABASE CLIENT & OPTIONAL AUDIO VERIFICATION ──
+  const sb = await _waitForSupabase(5000);
+  if (!sb) {
+    showErr('enrolError', isAr ? 'الاتصال غير جاهز بعد. حدّث الصفحة وحاول مرة أخرى.' : 'Connection not ready. Please refresh the page and try again.');
+    return;
+  }
+
   const audioFile = $('f_audio')?.files[0] || null;
-  const photoFile = $('f_photo')?.files[0] || null;
-
   if (audioFile) {
-    const audioExt = audioFile.name.split('.').pop().toLowerCase();
-    if (!ALLOWED_AUDIO.includes(audioExt)) {
-      alert('Audio format not supported. Please upload an MP3, WAV, M4A, WEBM, OGG, or AAC file.');
-      return;
-    }
-    if (audioFile.size > MAX_AUDIO_MB * 1024 * 1024) {
-      alert('Audio file is too large. Maximum size is 15MB.');
+    const audioCheck = await _verifyAudioFileSafe(audioFile);
+    if (!audioCheck.ok) {
+      showErr('enrolError', 'Security check failed: ' + audioCheck.reason);
       return;
     }
   }
 
-  if (photoFile) {
-    const imgExt = photoFile.name.split('.').pop().toLowerCase();
-    if (!ALLOWED_IMAGE.includes(imgExt)) {
-      alert('Photo format not supported. Please upload a JPG, JPEG, PNG, or WEBP file.');
-      return;
-    }
-    if (photoFile.size > MAX_PHOTO_MB * 1024 * 1024) {
-      alert('Photo file is too large. Maximum size is 5MB.');
-      return;
-    }
-  }
-
-  // ── Disable button ──
-  btn.disabled = true;
-  const originalHTML = btn.innerHTML;
-
-  // ── Remove any old error ──
-  const oldErr = $('submitError');
-  if (oldErr) oldErr.style.display = 'none';
+  const originalHTML = btn ? btn.innerHTML : '';
+  const setStatus = msg => { if (btn) btn.innerHTML = msg; };
+  if (btn) btn.disabled = true;
 
   try {
-    setStatus('<span style="opacity:0.75">⏳ Preparing application…</span>');
+    setStatus(isAr ? '⏳ جارٍ تجهيز الطلب…' : '⏳ Preparing your application…');
     const applicationId = _generateUuid();
 
-    // 1. Upload audio to private Supabase Storage dropbox (optional)
     let audioPath = null;
     let audioName = null;
     if (audioFile) {
-      setStatus('<span style="opacity:0.75">⏳ Uploading recitation audio…</span>');
+      setStatus(isAr ? '⏳ جارٍ رفع التسجيل الصوتي الآمن…' : '⏳ Uploading verified recitation audio…');
       const safeAudio = _sanitizeFileName(audioFile.name, 'recitation.mp3');
       audioPath = `submissions/${applicationId}/audio-${Date.now()}-${safeAudio}`;
-      audioName = audioFile.name;
+      audioName = safeAudio;
       const { error: audioErr } = await sb.storage
         .from('placement-media')
         .upload(audioPath, audioFile, {
@@ -599,65 +1122,66 @@ async function submitForm() {
       if (audioErr) throw new Error('Audio upload failed: ' + audioErr.message);
     }
 
-    // 2. Upload photo to private Supabase Storage dropbox (optional)
-    let photoPath = null;
-    let photoName = null;
-    if (photoFile) {
-      setStatus('<span style="opacity:0.75">⏳ Uploading profile photo…</span>');
-      const safePhoto = _sanitizeFileName(photoFile.name, 'photo.jpg');
-      photoPath = `submissions/${applicationId}/photo-${Date.now()}-${safePhoto}`;
-      photoName = photoFile.name;
-      const { error: photoErr } = await sb.storage
-        .from('placement-media')
-        .upload(photoPath, photoFile, {
-          upsert: false,
-          contentType: photoFile.type || 'image/jpeg',
-        });
-      if (photoErr) throw new Error('Photo upload failed: ' + photoErr.message);
-    }
+    setStatus(isAr ? '⏳ جارٍ الحفظ بأمان…' : '⏳ Saving application securely…');
 
-    // 3. Submit structured application via validated Supabase RPC
-    setStatus('<span style="opacity:0.75">⏳ Saving application securely…</span>');
+    const fullName = nameEl.value.trim();
+    const waVal    = waEl.value.trim();
+    const durEl    = $('f_session_duration');
+    const durLabel = durEl ? (durEl.value === '60' ? '60-Minute Sessions' : durEl.value === '30' ? '30-Minute Sessions' : '') : '';
+    const planEl   = $('f_plan');
+    const planCode = planEl?.value || '';
+    const planLabel = planEl && planEl.selectedIndex > 0 ? (planEl.options[planEl.selectedIndex]?.textContent || planCode) : planCode;
 
-    const ageParsed      = parseInt($('f_age')?.value || '', 10);
-    const durEl          = $('f_session_duration');
-    const durLabel       = durEl ? (durEl.value === '60' ? '60-Minute Sessions' : durEl.value === '30' ? '30-Minute Sessions' : '') : '';
-    const planEl         = $('f_plan');
-    const planCode       = planEl?.value || '';
-    const planLabel      = planEl && planEl.selectedIndex > 0 ? (planEl.options[planEl.selectedIndex]?.textContent || planCode) : planCode;
-    const isIjazah       = $('ijazahSelect')?.value === 'yes';
-    const childrenParsed = window._familyMode === 'siblings' ? parseInt($('f_children_count')?.value || '', 10) : NaN;
-    const fullName       = $('f_name')?.value.trim() || '';
+    // Build rich structured summary into p_goals (100% compatible with existing AdminAdmissions & SQL rules!)
+    const studentLines = _enrolStudents.map((s, idx) => {
+      const isSelfPrimary = _enrolWho === 'self' && idx === 0;
+      const nm = isSelfPrimary ? `${fullName} (Self)` : (s.name || `Student ${idx + 1}`).trim();
+      return `${idx + 1}) ${nm} · Age ${s.age} · ${s.course || 'Please advise'}`;
+    }).join(' ; ');
+
+    const userNotes = (goalsEl?.value || '').trim();
+    const composedGoals = [
+      `Intent: ${_enrolIntent === 'enrol' ? 'Direct Enrolment' : 'Free Evaluation'}`,
+      `Applicant: ${_enrolWho === 'self' ? 'Adult Learner (Self)' : 'Parent / Guardian'}`,
+      `Teacher Pref: ${_enrolTeacherPref}`,
+      `Students (${_enrolStudents.length}): ${studentLines}`,
+      userNotes ? `Notes: ${userNotes}` : ''
+    ].filter(Boolean).join(' | ').slice(0, 1950);
+
+    const computedFamilyMode =
+      window._familyMode ||
+      (_enrolStudents.length >= 2 ? (_enrolWho === 'self' ? 'parent-child' : 'siblings') : null);
+    const computedChildrenCount = _enrolStudents.length >= 2 ? _enrolStudents.length : null;
 
     const { data, error } = await sb.rpc('submit_placement_application', {
       p_application_id:   applicationId,
       p_full_name:        fullName,
-      p_age:              Number.isFinite(ageParsed) ? ageParsed : null,
-      p_goals:            $('f_goals')?.value.trim() || null,
-      p_profession:       $('f_profession')?.value.trim() || null,
+      p_age:              primaryAge,
+      p_goals:            composedGoals,
+      p_profession:       null,
       p_session_duration: durLabel || null,
       p_plan_code:        planCode || null,
       p_plan_label:       planLabel || null,
-      p_phone:            $('f_phone')?.value.trim() || '',
-      p_whatsapp:         $('f_whatsapp')?.value.trim() || '',
-      p_email:            $('f_email')?.value.trim() || '',
-      p_country:          $('f_country')?.value || null,
-      p_city:             $('f_city')?.value.trim() || null,
-      p_timezone:         $('f_timezone')?.value || Intl.DateTimeFormat().resolvedOptions().timeZone || null,
+      p_phone:            waVal,
+      p_whatsapp:         waVal,
+      p_email:            emailEl.value.trim(),
+      p_country:          countryEl.value || null,
+      p_city:             null,
+      p_timezone:         Intl.DateTimeFormat().resolvedOptions().timeZone || null,
       p_juz_memorised:    selectedJuz >= 0 ? selectedJuz : null,
-      p_recitation_level: $('f_level')?.value || null,
+      p_recitation_level: _enrolStudents[0]?.course || null,
       p_audio_path:       audioPath,
       p_audio_name:       audioName,
-      p_photo_path:       photoPath,
-      p_photo_name:       photoName,
-      p_ijazah_track:     isIjazah,
-      p_islamic_bg:       isIjazah ? ($('f_islamic_bg')?.value.trim() || null) : null,
-      p_hifz_level:       isIjazah ? ($('f_hifz_level')?.value || null) : null,
-      p_motivation:       isIjazah ? ($('f_motivation')?.value.trim() || null) : null,
-      p_family_mode:      window._familyMode || null,
-      p_children_count:   Number.isFinite(childrenParsed) ? childrenParsed : null,
+      p_photo_path:       null,
+      p_photo_name:       null,
+      p_ijazah_track:     anyIjazah,
+      p_islamic_bg:       null,
+      p_hifz_level:       null,
+      p_motivation:       null,
+      p_family_mode:      computedFamilyMode,
+      p_children_count:   computedChildrenCount,
       p_referral_code:    window._referralState?.valid ? window._referralState.code : null,
-      p_source:           'landing_page',
+      p_source:           'landing_page_v2',
     });
 
     if (error) throw error;
@@ -665,7 +1189,7 @@ async function submitForm() {
     const refCode = data?.reference_code || '';
     const refEl = $('formSuccessRef');
     if (refEl && refCode) {
-      refEl.textContent = 'Reference Code: ' + refCode;
+      refEl.textContent = (isAr ? 'رقم الطلب المرجعي: ' : 'Reference Code: ') + refCode;
       refEl.style.display = 'inline-block';
     }
 
@@ -673,35 +1197,36 @@ async function submitForm() {
     if (waBtn) {
       const waMsg = [
         'Assalamu Alaikum Quraan Arabi Academy,',
-        `I have just submitted my Placement Evaluation application.`,
-        fullName ? `Name: ${fullName}` : '',
+        `I just submitted my ${_enrolIntent === 'enrol' ? 'Enrolment' : 'Free Evaluation'} request.`,
+        `Name: ${fullName}`,
+        `Students: ${_enrolStudents.length}`,
         refCode ? `Reference Code: ${refCode}` : '',
-        planLabel ? `Selected Plan: ${planLabel}` : '',
+        planLabel ? `Preferred Plan: ${planLabel}` : '',
       ].filter(Boolean).join('\n');
       waBtn.href = 'https://wa.me/201557864122?text=' + encodeURIComponent(waMsg);
     }
 
-    // ── Success ──
-    $('step6').classList.remove('active');
-    $('step6').style.display       = 'none';
-    $('formSuccess').style.display = 'block';
-    document.querySelector('.form-head').style.display = 'none';
+    // Show clean success panel inside the card
+    const card = $('enrolFormCard');
+    if (card) {
+      Array.from(card.children).forEach(ch => {
+        if (ch.id === 'formSuccess') ch.style.display = 'block';
+        else ch.style.display = 'none';
+      });
+    }
+    if (btn) { btn.disabled = false; btn.innerHTML = originalHTML; }
+    const succ = $('formSuccess');
+    if (succ) succ.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
   } catch (err) {
     console.error('Supabase submission error:', err);
-    btn.disabled  = false;
-    btn.innerHTML = originalHTML;
-
-    let errBox = $('submitError');
-    if (!errBox) {
-      errBox = document.createElement('div');
-      errBox.id = 'submitError';
-      btn.parentElement.parentElement.insertBefore(errBox, btn.parentElement);
-    }
-    errBox.style.cssText = 'background:#fff0f0;border:1.5px solid #e74c3c;border-radius:10px;padding:14px 18px;margin-bottom:16px;font-size:13px;color:#c0392b;font-weight:600;';
-    errBox.innerHTML = '⚠️ Submission failed. Please try again or <a href="https://wa.me/201557864122" target="_blank" style="color:#c0392b;text-decoration:underline;">contact us on WhatsApp</a>.';
-    errBox.style.display = 'block';
-    errBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (btn) { btn.disabled = false; btn.innerHTML = originalHTML; }
+    const msg = (err && err.message && /rate limit|duplicate|wait/i.test(err.message))
+      ? err.message
+      : (isAr
+          ? '⚠️ تعذّر إرسال الطلب الآن. يُرجى المحاولة مجددًا أو التواصل معنا عبر واتساب (+20 155 786 4122).'
+          : '⚠️ Submission failed. Please verify your details and try again, or message us on WhatsApp (+20 155 786 4122).');
+    showErr('enrolError', msg);
   }
 }
 
@@ -717,43 +1242,40 @@ setTimeout(() => {
 window._familyMode = null;
 let _childrenCount = 2;
 
-function activateFamilyMode(mode) {
+function activateFamilyMode(mode, desiredCount) {
   window._familyMode = mode;
-  const banner    = document.getElementById('familyBanner');
-  const label     = document.getElementById('familyBannerLabel');
-  const desc      = document.getElementById('familyBannerDesc');
-  const icon      = document.getElementById('familyBannerIcon');
-  const countWrap = document.getElementById('childrenCountWrap');
-  if (!banner) return;
+  const banner = document.getElementById('familyBanner');
+  const label  = document.getElementById('familyBannerLabel');
+  const desc   = document.getElementById('familyBannerDesc');
+  const icon   = document.getElementById('familyBannerIcon');
+  const hidEl  = document.getElementById('f_children_count');
 
-  banner.style.display = 'block';
+  if (banner) banner.style.display = 'block';
 
   if (mode === 'siblings') {
-    icon.textContent  = '👧👦';
-    label.textContent = 'Sibling Enrolment — Family Discount';
-    desc.textContent  = 'Select how many children you are enrolling (2nd child: 10% off · 3rd child+: 15% off/mo).';
-    countWrap.style.display = 'block';
-    document.getElementById('f_children_count').value = _childrenCount;
-    updateChildrenDisplay();
+    const count = Math.max(2, Math.min(6, Number(desiredCount) || 2));
+    if (icon)  icon.textContent  = '👧👦';
+    if (label) label.textContent = 'Sibling Enrolment — Family Discount';
+    if (desc)  desc.textContent  = '2nd child: 10% off · 3rd child+: 15% off/mo — we prepared your student cards below.';
+    if (hidEl) hidEl.value = String(count);
+    _enrolWho = 'child';
+    while (_enrolStudents.length < count) {
+      _enrolStudents.push({ name: '', age: '', course: 'Not sure yet — please advise' });
+    }
+    setEnrolWho('child');
   } else if (mode === 'loyalty') {
-    icon.textContent  = '🏅';
-    label.textContent = 'Loyalty Reward Track';
-    desc.textContent  = 'Complete 12 consecutive months and receive a permanent 10% loyalty discount automatically.';
-    countWrap.style.display = 'none';
+    if (icon)  icon.textContent  = '🏅';
+    if (label) label.textContent = 'Loyalty Reward Track';
+    if (desc)  desc.textContent  = 'Complete 12 consecutive months and receive a permanent 10% loyalty discount automatically.';
   } else {
-    icon.textContent  = '🤲';
-    label.textContent = 'Parent & Child Enrolment';
-    desc.textContent  = 'Parent plan receives 20% off/month and Child plan receives 15% off/month.';
-    countWrap.style.display = 'none';
-  }
-
-  const goals = document.getElementById('f_goals');
-  if (goals && !goals.value) {
-    goals.placeholder = mode === 'siblings'
-      ? 'e.g. Enrolling my children for structured Qur\'an education with family discount...'
-      : mode === 'loyalty'
-        ? 'e.g. Committed to a structured 12-month Qur\'an & Arabic programme...'
-        : 'e.g. Enrolling together with my child for Qur\'an study...';
+    if (icon)  icon.textContent  = '🤲';
+    if (label) label.textContent = 'Parent & Child Enrolment';
+    if (desc)  desc.textContent  = 'Parent plan receives 20% off/month and Child plan receives 15% off/month.';
+    _enrolWho = 'self';
+    while (_enrolStudents.length < 2) {
+      _enrolStudents.push({ name: '', age: '', course: 'Not sure yet — please advise' });
+    }
+    setEnrolWho('self');
   }
 }
 
@@ -1579,14 +2101,10 @@ function updateFamilyCalculator() {
 
 function applyCalculatorToForm() {
   if (_calcMode === 'pc') {
-    if (typeof activateFamilyMode === 'function') activateFamilyMode('parent-child');
+    activateFamilyMode('parent-child', 2);
   } else {
-    if (typeof activateFamilyMode === 'function') activateFamilyMode('siblings');
     const targetChildren = _calcMode === 'sib3' ? 3 : 2;
-    const countEl = document.getElementById('childrenCount');
-    const hidEl = document.getElementById('f_children_count');
-    if (countEl) countEl.textContent = String(targetChildren);
-    if (hidEl) hidEl.value = String(targetChildren);
+    activateFamilyMode('siblings', targetChildren);
   }
   const durSel = document.getElementById('f_session_duration');
   const planSel = document.getElementById('f_plan');
@@ -1601,7 +2119,99 @@ function applyCalculatorToForm() {
     planSel.value = planVal;
     markField(planSel, true);
   }
+  const extrasBody = document.getElementById('enrolExtrasBody');
+  if (extrasBody && extrasBody.style.display === 'none') {
+    toggleEnrolExtras();
+  }
 }
+
+/* 9. VIDEO TESTIMONIALS CAROUSEL & LIGHTBOX (READY WHEN UNHIDDEN) */
+let _vtestIdx = 0;
+function _vtestVisibleCount() {
+  if (window.innerWidth <= 640) return 1;
+  if (window.innerWidth <= 980) return 2;
+  return 3;
+}
+function _renderVtestCarousel() {
+  const track = document.getElementById('vtestTrack');
+  const dotsWrap = document.getElementById('vtestDots');
+  if (!track) return;
+  const cards = track.querySelectorAll('.vtest-card');
+  if (!cards.length) return;
+  const perView = _vtestVisibleCount();
+  const maxIdx = Math.max(0, cards.length - perView);
+  if (_vtestIdx > maxIdx) _vtestIdx = 0;
+  if (_vtestIdx < 0) _vtestIdx = maxIdx;
+
+  const cardWidth = cards[0].getBoundingClientRect().width;
+  const gap = 20;
+  const dirSign = document.documentElement.dir === 'rtl' ? 1 : -1;
+  if (cardWidth > 0) {
+    track.style.transform = `translateX(${dirSign * _vtestIdx * (cardWidth + gap)}px)`;
+  }
+
+  if (dotsWrap) {
+    const pages = maxIdx + 1;
+    dotsWrap.innerHTML = Array.from({ length: pages }, (_, i) =>
+      `<button type="button" class="vtest-dot${i === _vtestIdx ? ' active' : ''}" onclick="goToVideoTestimonial(${i})" aria-label="Slide ${i + 1}"></button>`
+    ).join('');
+  }
+}
+function moveVideoTestimonials(delta) {
+  _vtestIdx += delta;
+  _renderVtestCarousel();
+}
+function goToVideoTestimonial(idx) {
+  _vtestIdx = idx;
+  _renderVtestCarousel();
+}
+function _toSafeVideoEmbed(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return null;
+  const ytMatch = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (ytMatch) {
+    return { type: 'iframe', src: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?autoplay=1&rel=0` };
+  }
+  if (/^https?:\/\/.+\.(mp4|webm|ogg)(\?.*)?$/i.test(raw) || /^assets\/.+\.(mp4|webm|ogg)$/i.test(raw)) {
+    return { type: 'video', src: raw };
+  }
+  return null;
+}
+function openVideoTestimonial(card) {
+  const modal = document.getElementById('vtestModal');
+  const body = document.getElementById('vtestModalBody');
+  if (!modal || !body || !card) return;
+  const url = card.getAttribute('data-video-url') || '';
+  const parsed = _toSafeVideoEmbed(url);
+  if (!parsed) {
+    body.innerHTML = '<div style="padding:32px;text-align:center;"><p style="color:#f6e1a4;font-weight:700;font-size:16px;margin-bottom:8px;">Video Testimonial Ready</p><p style="color:rgba(246,243,232,0.8);font-size:13.5px;">Add a YouTube link or MP4 file path to <code>data-video-url</code> to play this video here.</p></div>';
+  } else if (parsed.type === 'iframe') {
+    body.innerHTML = `<iframe src="${parsed.src}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  } else {
+    body.innerHTML = `<video src="${parsed.src}" controls autoplay playsinline></video>`;
+  }
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closeVideoTestimonial() {
+  const modal = document.getElementById('vtestModal');
+  const body = document.getElementById('vtestModalBody');
+  if (body) body.innerHTML = '';
+  if (modal) modal.hidden = true;
+  document.body.style.overflow = '';
+}
+window.addEventListener('resize', _renderVtestCarousel);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const vm = document.getElementById('vtestModal');
+    if (vm && !vm.hidden) closeVideoTestimonial();
+  }
+});
+
+// Initialize Enrolment Form, Anti-Spam Math Gate, Video Carousel & Language cleanly
+refreshHumanChallenge();
+renderEnrolStudents();
+_renderVtestCarousel();
 
 // Initialize saved language preference + all interactive architectural widgets cleanly (zero TDZ)
 if (typeof window._QAA_LANG === 'string') {
@@ -1611,6 +2221,7 @@ if (typeof window._QAA_LANG === 'string') {
   selectRoadmapStage(0);
   selectReachHub('cairo');
   updateFamilyCalculator();
+  syncEnrolLanguage();
 }
 
 /* 8. INTERACTIVE FAQ ACCORDION */
